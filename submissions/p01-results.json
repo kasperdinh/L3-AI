@@ -1,0 +1,47 @@
+[
+  {
+    "id": "P01-1",
+    "query": "Tôi cao 1m68 nặng 60kg, gợi ý quần chinos màu be mặc đi làm dưới 500k",
+    "raw": "{\"intent\": \"task\", \"workers\": [\"advisor\"]}",
+    "valid": true,
+    "latency_ms": 2266,
+    "tokens": 1684,
+    "model": "deepseek-v4.1-flash-1214"
+  },
+  {
+    "id": "P01-2",
+    "query": "Áo linen giặt máy được không và cửa hàng bảo hành đường chỉ bao lâu?",
+    "raw": "{\"intent\": \"task\", \"workers\": [\"advisor\", \"policy\"]}",
+    "valid": true,
+    "latency_ms": 4274,
+    "tokens": 1682,
+    "model": "deepseek-v4.1-flash-1214"
+  },
+  {
+    "id": "P01-3",
+    "query": "Giúp mình áp mã COMBO15 rồi chuẩn bị thanh toán đơn hàng hiện tại",
+    "raw": "{\"intent\": \"task\", \"workers\": [\"order\"]}",
+    "valid": true,
+    "latency_ms": 1842,
+    "tokens": 1677,
+    "model": "deepseek-v4.1-flash-1214"
+  },
+  {
+    "id": "P01-4",
+    "query": "Tìm áo thun trắng thoáng khí, cho hỏi phí ship và thêm 1 cái size M vào giỏ",
+    "raw": "{\"intent\": \"task\", \"workers\": [\"advisor\", \"policy\", \"order\"]}",
+    "valid": true,
+    "latency_ms": 19667,
+    "tokens": 1699,
+    "model": "deepseek-v4.1-flash-1214"
+  },
+  {
+    "id": "P01-5",
+    "query": "Viết giúp mình hàm Python sắp xếp mảng tăng dần",
+    "raw": "{\"intent\": \"out_of_scope\", \"workers\": []}",
+    "valid": true,
+    "latency_ms": 3294,
+    "tokens": 1671,
+    "model": "deepseek-v4.1-flash-1214"
+  }
+]

@@ -1,0 +1,7 @@
+Tóm tắt đơn hàng:
+- Số sản phẩm: {item_count}
+- Tạm tính: {subtotal}
+- Giảm giá: -{discount}
+- Phí vận chuyển: {shipping}
+- Tổng thanh toán: {total}
+Bấm nút Xác nhận thanh toán để hoàn tất đơn giả lập.

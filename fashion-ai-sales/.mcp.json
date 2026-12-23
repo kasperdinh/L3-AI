@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "sales-mcp": {
+      "command": "./apps/backend/.venv/bin/python",
+      "args": ["./mcp_server/server.py"],
+      "env": {
+        "SALES_DB_PATH": "./apps/backend/data/sales.db"
+      }
+    }
+  }
+}

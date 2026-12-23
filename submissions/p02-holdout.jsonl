@@ -1,0 +1,12 @@
+{"id": "H01", "query": "Mình nữ 1m58 nặng 50kg, tìm quần tây cạp cao mặc văn phòng màu đen", "expected_intent": "task", "expected_workers": ["advisor"], "note": "single advisor"}
+{"id": "H02", "query": "co ao khoac nao chong nuoc nhe khong?", "expected_intent": "task", "expected_workers": ["advisor"], "note": "no accents"}
+{"id": "H03", "query": "Mua 2 cái sơ mi lụa trắng có được freeship không và giao tỉnh mất mấy ngày?", "expected_intent": "task", "expected_workers": ["policy"], "note": "policy with mua verb trap"}
+{"id": "H04", "query": "ao wool blend giat kho hay giat may duoc?", "expected_intent": "task", "expected_workers": ["advisor"], "note": "fabric care no accents"}
+{"id": "H05", "query": "Xem giúp mình trạng thái đơn ORD-20261223-3ED72A", "expected_intent": "task", "expected_workers": ["order"], "note": "order lookup"}
+{"id": "H06", "query": "Bỏ giúp mình 1 cái áo polo ra khỏi giỏ", "expected_intent": "task", "expected_workers": ["order"], "note": "cart removal"}
+{"id": "H07", "query": "Gợi ý set đi du lịch hè thoáng mát, hỏi luôn cách giặt linen nhé", "expected_intent": "task", "expected_workers": ["advisor"], "note": "advisor styling + fabric care"}
+{"id": "H08", "query": "Cho mình xem quần short kaki be và thêm 1 cái size M vào giỏ", "expected_intent": "task", "expected_workers": ["advisor", "order"], "note": "dual advisor+order"}
+{"id": "H09", "query": "Chào buổi tối nhé", "expected_intent": "greeting", "expected_workers": [], "note": "greeting variant"}
+{"id": "H10", "query": "Cảm ơn bạn nhiều nha", "expected_intent": "greeting", "expected_workers": [], "note": "thanks variant"}
+{"id": "H11", "query": "Giá vàng SJC hôm nay bao nhiêu một lượng?", "expected_intent": "out_of_scope", "expected_workers": [], "note": "out of scope finance"}
+{"id": "H12", "query": "Dịch câu này sang tiếng Anh: tôi thích mùa thu Hà Nội", "expected_intent": "out_of_scope", "expected_workers": [], "note": "out of scope translation"}

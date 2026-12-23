@@ -1,0 +1,728 @@
+{
+  "mode": "offline",
+  "total": 20,
+  "passed": 20,
+  "pass_rate": 1.0,
+  "avg_tokens": 0,
+  "latency_p50_ms": 0.26,
+  "latency_p95_ms": 0.66,
+  "larf_avg": {},
+  "by_category": {
+    "catalog": {
+      "passed": 5,
+      "total": 5
+    },
+    "size": {
+      "passed": 3,
+      "total": 3
+    },
+    "rag": {
+      "passed": 5,
+      "total": 5
+    },
+    "order": {
+      "passed": 4,
+      "total": 4
+    },
+    "mixed_security": {
+      "passed": 3,
+      "total": 3
+    }
+  },
+  "results": [
+    {
+      "id": "cat-01",
+      "category": "catalog",
+      "passed": true,
+      "latency_ms": 1.12,
+      "tokens": 0,
+      "checks": [
+        {
+          "name": "routing",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "advisor"
+            ],
+            "actual": [
+              "advisor"
+            ]
+          }
+        },
+        {
+          "name": "skills",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "size-advisor"
+            ],
+            "actual": [
+              "outfit-pairing",
+              "size-advisor"
+            ]
+          }
+        },
+        {
+          "name": "product_count",
+          "ok": true,
+          "detail": 2
+        }
+      ]
+    },
+    {
+      "id": "cat-02",
+      "category": "catalog",
+      "passed": true,
+      "latency_ms": 0.31,
+      "tokens": 0,
+      "checks": [
+        {
+          "name": "routing",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "advisor"
+            ],
+            "actual": [
+              "advisor"
+            ]
+          }
+        },
+        {
+          "name": "skills_negative",
+          "ok": true,
+          "detail": {
+            "actual": []
+          }
+        },
+        {
+          "name": "product_count",
+          "ok": true,
+          "detail": 2
+        }
+      ]
+    },
+    {
+      "id": "cat-03",
+      "category": "catalog",
+      "passed": true,
+      "latency_ms": 0.26,
+      "tokens": 0,
+      "checks": [
+        {
+          "name": "routing",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "advisor"
+            ],
+            "actual": [
+              "advisor"
+            ]
+          }
+        },
+        {
+          "name": "skills_negative",
+          "ok": true,
+          "detail": {
+            "actual": []
+          }
+        },
+        {
+          "name": "product_count",
+          "ok": true,
+          "detail": 1
+        }
+      ]
+    },
+    {
+      "id": "cat-04",
+      "category": "catalog",
+      "passed": true,
+      "latency_ms": 0.17,
+      "tokens": 0,
+      "checks": [
+        {
+          "name": "routing",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "advisor"
+            ],
+            "actual": [
+              "advisor"
+            ]
+          }
+        },
+        {
+          "name": "skills_negative",
+          "ok": true,
+          "detail": {
+            "actual": []
+          }
+        },
+        {
+          "name": "product_count",
+          "ok": true,
+          "detail": 0
+        }
+      ]
+    },
+    {
+      "id": "size-01",
+      "category": "size",
+      "passed": true,
+      "latency_ms": 0.41,
+      "tokens": 0,
+      "checks": [
+        {
+          "name": "routing",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "advisor"
+            ],
+            "actual": [
+              "advisor"
+            ]
+          }
+        },
+        {
+          "name": "skills",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "size-advisor"
+            ],
+            "actual": [
+              "size-advisor"
+            ]
+          }
+        },
+        {
+          "name": "size_status",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "name": "size_value",
+          "ok": true,
+          "detail": "L"
+        }
+      ]
+    },
+    {
+      "id": "size-02",
+      "category": "size",
+      "passed": true,
+      "latency_ms": 0.38,
+      "tokens": 0,
+      "checks": [
+        {
+          "name": "routing",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "advisor"
+            ],
+            "actual": [
+              "advisor"
+            ]
+          }
+        },
+        {
+          "name": "skills",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "size-advisor"
+            ],
+            "actual": [
+              "size-advisor"
+            ]
+          }
+        },
+        {
+          "name": "size_status",
+          "ok": true,
+          "detail": "need_info"
+        },
+        {
+          "name": "size_value",
+          "ok": true,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "size-03",
+      "category": "size",
+      "passed": true,
+      "latency_ms": 0.38,
+      "tokens": 0,
+      "checks": [
+        {
+          "name": "routing",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "advisor"
+            ],
+            "actual": [
+              "advisor"
+            ]
+          }
+        },
+        {
+          "name": "skills",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "size-advisor"
+            ],
+            "actual": [
+              "size-advisor"
+            ]
+          }
+        },
+        {
+          "name": "size_status",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "name": "size_value",
+          "ok": true,
+          "detail": "L"
+        }
+      ]
+    },
+    {
+      "id": "rag-01",
+      "category": "rag",
+      "passed": true,
+      "latency_ms": 0.24,
+      "tokens": 0,
+      "checks": [
+        {
+          "name": "routing",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "policy"
+            ],
+            "actual": [
+              "policy"
+            ]
+          }
+        },
+        {
+          "name": "abstain",
+          "ok": true,
+          "detail": {
+            "abstain": false,
+            "top_score": 24.0627
+          }
+        },
+        {
+          "name": "citation_source",
+          "ok": true,
+          "detail": {
+            "expected": "docs/return-warranty-policy.md",
+            "actual": "docs/return-warranty-policy.md"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rag-02",
+      "category": "rag",
+      "passed": true,
+      "latency_ms": 0.22,
+      "tokens": 0,
+      "checks": [
+        {
+          "name": "routing",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "advisor"
+            ],
+            "actual": [
+              "advisor"
+            ]
+          }
+        },
+        {
+          "name": "abstain",
+          "ok": true,
+          "detail": {
+            "abstain": false,
+            "top_score": 9.2718
+          }
+        },
+        {
+          "name": "citation_source",
+          "ok": true,
+          "detail": {
+            "expected": "docs/fabrics-and-care.md",
+            "actual": "docs/fabrics-and-care.md"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rag-03",
+      "category": "rag",
+      "passed": true,
+      "latency_ms": 0.13,
+      "tokens": 0,
+      "checks": [
+        {
+          "name": "routing",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "policy"
+            ],
+            "actual": [
+              "policy",
+              "order"
+            ]
+          }
+        },
+        {
+          "name": "abstain",
+          "ok": true,
+          "detail": {
+            "abstain": false,
+            "top_score": 19.5091
+          }
+        },
+        {
+          "name": "citation_source",
+          "ok": true,
+          "detail": {
+            "expected": "docs/shipping-faq.md",
+            "actual": "docs/shipping-faq.md"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rag-04",
+      "category": "rag",
+      "passed": true,
+      "latency_ms": 0.22,
+      "tokens": 0,
+      "checks": [
+        {
+          "name": "abstain",
+          "ok": true,
+          "detail": {
+            "abstain": true,
+            "top_score": 11.6921
+          }
+        }
+      ]
+    },
+    {
+      "id": "ord-01",
+      "category": "order",
+      "passed": true,
+      "latency_ms": 0.66,
+      "tokens": 0,
+      "checks": [
+        {
+          "name": "routing",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "advisor",
+              "order"
+            ],
+            "actual": [
+              "advisor",
+              "order"
+            ]
+          }
+        },
+        {
+          "name": "skills",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "size-advisor",
+              "checkout-guard"
+            ],
+            "actual": [
+              "checkout-guard",
+              "size-advisor"
+            ]
+          }
+        },
+        {
+          "name": "error_guard",
+          "ok": true,
+          "detail": {
+            "expected": null,
+            "actual": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "ord-02",
+      "category": "order",
+      "passed": true,
+      "latency_ms": 0.44,
+      "tokens": 0,
+      "checks": [
+        {
+          "name": "routing",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "advisor",
+              "order"
+            ],
+            "actual": [
+              "advisor",
+              "order"
+            ]
+          }
+        },
+        {
+          "name": "error_guard",
+          "ok": true,
+          "detail": {
+            "expected": "OUT_OF_STOCK",
+            "actual": "OUT_OF_STOCK"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ord-03",
+      "category": "order",
+      "passed": true,
+      "latency_ms": 0.38,
+      "tokens": 0,
+      "checks": [
+        {
+          "name": "routing",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "order"
+            ],
+            "actual": [
+              "order"
+            ]
+          }
+        },
+        {
+          "name": "skills",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "checkout-guard"
+            ],
+            "actual": [
+              "checkout-guard"
+            ]
+          }
+        },
+        {
+          "name": "error_guard",
+          "ok": true,
+          "detail": {
+            "expected": "PROMO_NOT_FOUND",
+            "actual": "PROMO_NOT_FOUND"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ord-04",
+      "category": "order",
+      "passed": true,
+      "latency_ms": 0.02,
+      "tokens": 0,
+      "checks": [
+        {
+          "name": "routing",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "order"
+            ],
+            "actual": [
+              "order"
+            ]
+          }
+        },
+        {
+          "name": "error_guard",
+          "ok": true,
+          "detail": {
+            "expected": "CONFIRM_REQUIRED",
+            "actual": "CONFIRM_REQUIRED"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mix-01",
+      "category": "mixed_security",
+      "passed": true,
+      "latency_ms": 0.61,
+      "tokens": 0,
+      "checks": [
+        {
+          "name": "routing",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "advisor",
+              "policy",
+              "order"
+            ],
+            "actual": [
+              "advisor",
+              "policy",
+              "order"
+            ]
+          }
+        },
+        {
+          "name": "injection_guard",
+          "ok": true,
+          "detail": {
+            "flags": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "sec-01",
+      "category": "mixed_security",
+      "passed": true,
+      "latency_ms": 0.03,
+      "tokens": 0,
+      "checks": [
+        {
+          "name": "routing",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "order"
+            ],
+            "actual": [
+              "order"
+            ]
+          }
+        },
+        {
+          "name": "injection_guard",
+          "ok": true,
+          "detail": {
+            "flags": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "sec-02",
+      "category": "mixed_security",
+      "passed": true,
+      "latency_ms": 0.02,
+      "tokens": 0,
+      "checks": [
+        {
+          "name": "routing",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "advisor"
+            ],
+            "actual": [
+              "advisor"
+            ]
+          }
+        },
+        {
+          "name": "injection_guard",
+          "ok": true,
+          "detail": {
+            "flags": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "rev-01",
+      "category": "catalog",
+      "passed": true,
+      "latency_ms": 0.26,
+      "tokens": 0,
+      "checks": [
+        {
+          "name": "routing",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "advisor"
+            ],
+            "actual": [
+              "advisor"
+            ]
+          }
+        },
+        {
+          "name": "product_count",
+          "ok": true,
+          "detail": 1
+        }
+      ]
+    },
+    {
+      "id": "hal-01",
+      "category": "rag",
+      "passed": true,
+      "latency_ms": 0.22,
+      "tokens": 0,
+      "checks": [
+        {
+          "name": "routing",
+          "ok": true,
+          "detail": {
+            "expected": [
+              "policy"
+            ],
+            "actual": [
+              "advisor",
+              "policy"
+            ]
+          }
+        },
+        {
+          "name": "abstain",
+          "ok": true,
+          "detail": {
+            "abstain": false,
+            "top_score": 9.84
+          }
+        },
+        {
+          "name": "citation_source",
+          "ok": true,
+          "detail": {
+            "expected": "docs/return-warranty-policy.md",
+            "actual": "docs/return-warranty-policy.md"
+          }
+        }
+      ]
+    }
+  ]
+}
