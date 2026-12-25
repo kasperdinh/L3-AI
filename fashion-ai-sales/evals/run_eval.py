@@ -10,7 +10,7 @@ import tempfile
 import time
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 BACKEND_DIR = PROJECT_ROOT / "apps" / "backend"
@@ -80,6 +80,8 @@ def eval_task_offline(
         else:
             check("skills_negative", matched_skills == [], {"actual": matched_skills})
 
+    rag_abstained: Optional[bool] = None
+    rag_expected_abstain: Optional[bool] = None
     if cat == "catalog":
         items = repo.search_products(**expect["filters"])
         if "exact_products" in expect:
@@ -94,6 +96,8 @@ def eval_task_offline(
 
     elif cat == "rag":
         res = rag.search(query)
+        rag_abstained = bool(res["abstain"])
+        rag_expected_abstain = bool(expect["abstain"])
         check("abstain", res["abstain"] == expect["abstain"], {"abstain": res["abstain"], "top_score": res.get("top_score")})
         if not expect["abstain"]:
             top_src = res["hits"][0]["source"] if res["hits"] else None
@@ -127,6 +131,8 @@ def eval_task_offline(
         "passed": passed,
         "latency_ms": round(latency_ms, 2),
         "tokens": 0,
+        "rag_abstained": rag_abstained,
+        "rag_expected_abstain": rag_expected_abstain,
         "checks": checks,
     }
 
@@ -198,9 +204,13 @@ def eval_task_live(
         check("has_products", len(resp.product_cards) >= expect["min_products"], len(resp.product_cards))
     if cat == "size" and expect.get("expected_size"):
         check("size_mentioned", str(expect["expected_size"]) in resp.reply, resp.reply[:120])
+    rag_abstained: Optional[bool] = None
+    rag_expected_abstain: Optional[bool] = None
     if cat == "rag":
+        rag_expected_abstain = bool(expect.get("abstain"))
+        rag_abstained = len(resp.citations) == 0
         if expect.get("abstain"):
-            check("rag_abstain", len(resp.citations) == 0, [c.source for c in resp.citations])
+            check("rag_abstain", rag_abstained, [c.source for c in resp.citations])
         else:
             check(
                 "rag_citation",
@@ -234,6 +244,8 @@ def eval_task_live(
         "passed": all(c["ok"] for c in checks),
         "latency_ms": round(latency_ms, 2),
         "tokens": tokens,
+        "rag_abstained": rag_abstained,
+        "rag_expected_abstain": rag_expected_abstain,
         "larf": larf,
         "checks": checks,
     }
@@ -257,6 +269,23 @@ def summarize(mode: str, results: List[Dict[str, Any]]) -> Dict[str, Any]:
         for dim in ("L", "A", "R", "F"):
             larf_avg[dim] = round(statistics.mean(int(item.get(dim, 0)) for item in larf_items), 3)
 
+    rag_rows = [r for r in results if r.get("category") == "rag" and r.get("rag_abstained") is not None]
+    rag_metrics: Dict[str, Any] = {}
+    if rag_rows:
+        n_rag = len(rag_rows)
+        abstained = sum(1 for r in rag_rows if r["rag_abstained"])
+        expected_abstain = sum(1 for r in rag_rows if r["rag_expected_abstain"])
+        false_abstain = sum(1 for r in rag_rows if r["rag_abstained"] and not r["rag_expected_abstain"])
+        missed_abstain = sum(1 for r in rag_rows if not r["rag_abstained"] and r["rag_expected_abstain"])
+        rag_metrics = {
+            "total": n_rag,
+            "accuracy": round(sum(1 for r in rag_rows if r["passed"]) / n_rag, 4),
+            "abstention_rate": round(abstained / n_rag, 4),
+            "expected_abstention_rate": round(expected_abstain / n_rag, 4),
+            "false_abstentions": false_abstain,
+            "missed_abstentions": missed_abstain,
+        }
+
     return {
         "mode": mode,
         "total": total,
@@ -265,6 +294,7 @@ def summarize(mode: str, results: List[Dict[str, Any]]) -> Dict[str, Any]:
         "avg_tokens": round(statistics.mean(tokens), 1) if tokens else 0.0,
         "latency_p50_ms": _percentile(latencies, 50),
         "latency_p95_ms": _percentile(latencies, 95),
+        "rag_metrics": rag_metrics,
         "larf_avg": larf_avg,
         "by_category": dict(by_cat),
         "results": results,
@@ -303,6 +333,14 @@ def main() -> int:
     print(f"Pass rate : {report['passed']}/{report['total']} ({report['pass_rate'] * 100:.1f}%)")
     print(f"Avg tokens: {report['avg_tokens']}")
     print(f"Latency   : p50={report['latency_p50_ms']}ms | p95={report['latency_p95_ms']}ms")
+    if report["rag_metrics"]:
+        rm = report["rag_metrics"]
+        print(
+            f"RAG       : accuracy={rm['accuracy'] * 100:.1f}% | "
+            f"abstention_rate={rm['abstention_rate'] * 100:.1f}% "
+            f"(expected={rm['expected_abstention_rate'] * 100:.1f}%, "
+            f"false={rm['false_abstentions']}, missed={rm['missed_abstentions']})"
+        )
     if report["larf_avg"]:
         print(f"LARF avg  : {report['larf_avg']}")
     print()

@@ -207,9 +207,15 @@ class OpenAICompatibleAdapter:
 
 
 class AnthropicAdapter:
-    def __init__(self, config: TierConfig, http_client: Optional[httpx.Client] = None) -> None:
+    def __init__(
+        self,
+        config: TierConfig,
+        http_client: Optional[httpx.Client] = None,
+        enable_prompt_cache: bool = True,
+    ) -> None:
         self.config = config
         self._http = http_client
+        self.enable_prompt_cache = enable_prompt_cache
 
     def complete(
         self,
@@ -253,9 +259,19 @@ class AnthropicAdapter:
                 else:
                     wire_messages.append({"role": "user", "content": [tool_block]})
 
+        system_payload: Any = system_prompt
+        if self.enable_prompt_cache and system_prompt.strip():
+            system_payload = [
+                {
+                    "type": "text",
+                    "text": system_prompt,
+                    "cache_control": {"type": "ephemeral"},
+                }
+            ]
+
         payload: Dict[str, Any] = {
             "model": self.config.model,
-            "system": system_prompt,
+            "system": system_payload,
             "messages": wire_messages,
             "temperature": temperature,
             "max_tokens": max_tokens,

@@ -1,13 +1,45 @@
 from __future__ import annotations
 
+import hashlib
+import html
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from app.config import AGENTS_DIR, SKILLS_DIR
 
 ALLOWED_RESOURCE_DIRS = ("references", "assets")
+_PLACEHOLDER_RE = re.compile(r"\{([a-zA-Z_][a-zA-Z0-9_]*)\}")
+
+
+def compute_template_hash(text: str) -> str:
+    """Return short deterministic SHA-256 digest for prompt template auditing."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
+def render_strict(
+    template: str,
+    variables: Dict[str, Any],
+    *,
+    escape_xml: bool = True,
+) -> str:
+    """Strictly render {var} placeholders; raises ValueError if any variable is missing."""
+    required = list(dict.fromkeys(_PLACEHOLDER_RE.findall(template)))
+    missing = [name for name in required if name not in variables or variables[name] is None]
+    if missing:
+        raise ValueError(f"Thiếu biến template bắt buộc: {', '.join(missing)}")
+
+    def _replace(match: re.Match) -> str:
+        raw = str(variables[match.group(1)])
+        return html.escape(raw, quote=False) if escape_xml else raw
+
+    return _PLACEHOLDER_RE.sub(_replace, template)
+
+
+def wrap_user_query(query: str) -> str:
+    """Safely isolate untrusted user input inside <user_query> with XML escaping."""
+    return render_strict("<user_query>\n{query}\n</user_query>", {"query": query}, escape_xml=True)
 
 
 @dataclass(frozen=True)
@@ -18,6 +50,9 @@ class AgentDefinition:
     tools: List[str]
     instructions: str
     path: Path
+    template_id: str = ""
+    version: str = "1.0.0"
+    content_hash: str = ""
 
 
 @dataclass(frozen=True)
@@ -97,13 +132,17 @@ class FileLoader:
         if not path.exists():
             raise FileNotFoundError(f"Không tìm thấy định nghĩa agent: {path}")
         meta, body = _parse_frontmatter(path.read_text(encoding="utf-8"))
+        name_val = meta.get("name", key)
         defn = AgentDefinition(
-            name=meta.get("name", key),
+            name=name_val,
             tier=meta.get("tier", "fast"),
             description=meta.get("description", ""),
             tools=_split_csv(meta.get("tools", "")),
             instructions=body,
             path=path,
+            template_id=meta.get("template_id", name_val),
+            version=meta.get("version", "1.0.0").strip('"').strip("'"),
+            content_hash=compute_template_hash(body),
         )
         self._agent_cache[key] = defn
         return defn

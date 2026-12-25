@@ -1,0 +1,76 @@
+{
+  "mode": "offline",
+  "selected_route_profiles": {
+    "orchestrator": {
+      "effort": "low",
+      "temperature": 0.0,
+      "max_tokens": 500,
+      "use_tagged_reasoning": false
+    },
+    "policy": {
+      "effort": "medium",
+      "temperature": 0.0,
+      "max_tokens": 900,
+      "use_tagged_reasoning": true
+    },
+    "order": {
+      "effort": "low",
+      "temperature": 0.0,
+      "max_tokens": 900,
+      "use_tagged_reasoning": false
+    },
+    "advisor": {
+      "effort": "medium",
+      "temperature": 0.2,
+      "max_tokens": 1200,
+      "use_tagged_reasoning": false
+    }
+  },
+  "sweep": [
+    {
+      "effort": "low",
+      "config": {
+        "max_tokens": 500,
+        "temperature": 0.0,
+        "tagged_reasoning": false
+      },
+      "assigned_routes": [
+        "orchestrator",
+        "order"
+      ],
+      "tasks_covered": 20,
+      "tagged_reasoning_parser_ok": null
+    },
+    {
+      "effort": "medium",
+      "config": {
+        "max_tokens": 900,
+        "temperature": 0.0,
+        "tagged_reasoning": true
+      },
+      "assigned_routes": [
+        "policy",
+        "advisor"
+      ],
+      "tasks_covered": 20,
+      "tagged_reasoning_parser_ok": true
+    },
+    {
+      "effort": "high",
+      "config": {
+        "max_tokens": 1400,
+        "temperature": 0.0,
+        "tagged_reasoning": true
+      },
+      "assigned_routes": [],
+      "tasks_covered": 20,
+      "tagged_reasoning_parser_ok": true
+    }
+  ],
+  "recommendation": {
+    "orchestrator": "low (fast JSON routing, no <thinking> overhead)",
+    "order": "low (deterministic tool execution)",
+    "policy": "medium (tagged <thinking>/<answer> only for auditable policy traces)",
+    "advisor": "medium (balanced recommendation quality & latency)"
+  }
+}

@@ -103,4 +103,6 @@ def test_tool_choice_mapping_openai_and_anthropic() -> None:
         tool_choice="search_catalog",
     )
     assert captured_anth["tool_choice"] == {"type": "tool", "name": "search_catalog"}
+    assert isinstance(captured_anth["system"], list)
+    assert captured_anth["system"][0]["cache_control"] == {"type": "ephemeral"}
 

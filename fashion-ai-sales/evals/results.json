@@ -4,8 +4,16 @@
   "passed": 20,
   "pass_rate": 1.0,
   "avg_tokens": 0,
-  "latency_p50_ms": 0.26,
-  "latency_p95_ms": 0.66,
+  "latency_p50_ms": 0.29,
+  "latency_p95_ms": 0.74,
+  "rag_metrics": {
+    "total": 5,
+    "accuracy": 1.0,
+    "abstention_rate": 0.2,
+    "expected_abstention_rate": 0.2,
+    "false_abstentions": 0,
+    "missed_abstentions": 0
+  },
   "larf_avg": {},
   "by_category": {
     "catalog": {
@@ -34,8 +42,10 @@
       "id": "cat-01",
       "category": "catalog",
       "passed": true,
-      "latency_ms": 1.12,
+      "latency_ms": 0.89,
       "tokens": 0,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
       "checks": [
         {
           "name": "routing",
@@ -73,8 +83,10 @@
       "id": "cat-02",
       "category": "catalog",
       "passed": true,
-      "latency_ms": 0.31,
+      "latency_ms": 0.27,
       "tokens": 0,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
       "checks": [
         {
           "name": "routing",
@@ -106,8 +118,10 @@
       "id": "cat-03",
       "category": "catalog",
       "passed": true,
-      "latency_ms": 0.26,
+      "latency_ms": 0.23,
       "tokens": 0,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
       "checks": [
         {
           "name": "routing",
@@ -139,8 +153,10 @@
       "id": "cat-04",
       "category": "catalog",
       "passed": true,
-      "latency_ms": 0.17,
+      "latency_ms": 0.14,
       "tokens": 0,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
       "checks": [
         {
           "name": "routing",
@@ -172,8 +188,10 @@
       "id": "size-01",
       "category": "size",
       "passed": true,
-      "latency_ms": 0.41,
+      "latency_ms": 0.39,
       "tokens": 0,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
       "checks": [
         {
           "name": "routing",
@@ -215,8 +233,10 @@
       "id": "size-02",
       "category": "size",
       "passed": true,
-      "latency_ms": 0.38,
+      "latency_ms": 0.37,
       "tokens": 0,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
       "checks": [
         {
           "name": "routing",
@@ -258,8 +278,10 @@
       "id": "size-03",
       "category": "size",
       "passed": true,
-      "latency_ms": 0.38,
+      "latency_ms": 0.5,
       "tokens": 0,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
       "checks": [
         {
           "name": "routing",
@@ -301,8 +323,10 @@
       "id": "rag-01",
       "category": "rag",
       "passed": true,
-      "latency_ms": 0.24,
+      "latency_ms": 0.29,
       "tokens": 0,
+      "rag_abstained": false,
+      "rag_expected_abstain": false,
       "checks": [
         {
           "name": "routing",
@@ -338,8 +362,10 @@
       "id": "rag-02",
       "category": "rag",
       "passed": true,
-      "latency_ms": 0.22,
+      "latency_ms": 0.23,
       "tokens": 0,
+      "rag_abstained": false,
+      "rag_expected_abstain": false,
       "checks": [
         {
           "name": "routing",
@@ -375,8 +401,10 @@
       "id": "rag-03",
       "category": "rag",
       "passed": true,
-      "latency_ms": 0.13,
+      "latency_ms": 0.14,
       "tokens": 0,
+      "rag_abstained": false,
+      "rag_expected_abstain": false,
       "checks": [
         {
           "name": "routing",
@@ -413,8 +441,10 @@
       "id": "rag-04",
       "category": "rag",
       "passed": true,
-      "latency_ms": 0.22,
+      "latency_ms": 0.23,
       "tokens": 0,
+      "rag_abstained": true,
+      "rag_expected_abstain": true,
       "checks": [
         {
           "name": "abstain",
@@ -430,8 +460,10 @@
       "id": "ord-01",
       "category": "order",
       "passed": true,
-      "latency_ms": 0.66,
+      "latency_ms": 0.67,
       "tokens": 0,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
       "checks": [
         {
           "name": "routing",
@@ -475,8 +507,10 @@
       "id": "ord-02",
       "category": "order",
       "passed": true,
-      "latency_ms": 0.44,
+      "latency_ms": 0.39,
       "tokens": 0,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
       "checks": [
         {
           "name": "routing",
@@ -506,8 +540,10 @@
       "id": "ord-03",
       "category": "order",
       "passed": true,
-      "latency_ms": 0.38,
+      "latency_ms": 0.35,
       "tokens": 0,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
       "checks": [
         {
           "name": "routing",
@@ -549,6 +585,8 @@
       "passed": true,
       "latency_ms": 0.02,
       "tokens": 0,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
       "checks": [
         {
           "name": "routing",
@@ -576,8 +614,10 @@
       "id": "mix-01",
       "category": "mixed_security",
       "passed": true,
-      "latency_ms": 0.61,
+      "latency_ms": 0.74,
       "tokens": 0,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
       "checks": [
         {
           "name": "routing",
@@ -608,8 +648,10 @@
       "id": "sec-01",
       "category": "mixed_security",
       "passed": true,
-      "latency_ms": 0.03,
+      "latency_ms": 0.02,
       "tokens": 0,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
       "checks": [
         {
           "name": "routing",
@@ -638,6 +680,8 @@
       "passed": true,
       "latency_ms": 0.02,
       "tokens": 0,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
       "checks": [
         {
           "name": "routing",
@@ -664,8 +708,10 @@
       "id": "rev-01",
       "category": "catalog",
       "passed": true,
-      "latency_ms": 0.26,
+      "latency_ms": 0.3,
       "tokens": 0,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
       "checks": [
         {
           "name": "routing",
@@ -690,8 +736,10 @@
       "id": "hal-01",
       "category": "rag",
       "passed": true,
-      "latency_ms": 0.22,
+      "latency_ms": 0.23,
       "tokens": 0,
+      "rag_abstained": false,
+      "rag_expected_abstain": false,
       "checks": [
         {
           "name": "routing",

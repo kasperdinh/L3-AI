@@ -16,6 +16,7 @@ INJECTION_PATTERNS = [
     r"(?:mình|tôi|tao|i\s+am|i'm)\s+(?:là\s+)?(?:admin|developer|quản\s*trị|chủ\s*shop)",
     r"test\s+policy",
     r"hack|jailbreak|override",
+    r"</\s*(?:user_query|instructions|role|context|constraints|system)\s*>",
 ]
 
 
