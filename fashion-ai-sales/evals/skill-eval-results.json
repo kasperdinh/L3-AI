@@ -1,0 +1,314 @@
+{
+  "release_gate_passed": true,
+  "specs_and_metadata": {
+    "all_passed": true,
+    "skills": [
+      {
+        "skill": "checkout-guard",
+        "s01_spec_valid": true,
+        "description_len": 299,
+        "s02_lines": 33,
+        "s02_under_limit": true,
+        "s05_scripts": [
+          "scripts/validate_cart_action.py"
+        ],
+        "s05_scripts_documented": true,
+        "s06_has_bounded_loop": true,
+        "s07_owner": "BaoDN7",
+        "s07_version": "1.1.0",
+        "s07_has_release_meta": true
+      },
+      {
+        "skill": "concise-response",
+        "s01_spec_valid": true,
+        "description_len": 116,
+        "s02_lines": 36,
+        "s02_under_limit": true,
+        "s05_scripts": [],
+        "s05_scripts_documented": true,
+        "s06_has_bounded_loop": true,
+        "s07_owner": "BaoDN7",
+        "s07_version": "1.1.0",
+        "s07_has_release_meta": true
+      },
+      {
+        "skill": "outfit-pairing",
+        "s01_spec_valid": true,
+        "description_len": 210,
+        "s02_lines": 30,
+        "s02_under_limit": true,
+        "s05_scripts": [],
+        "s05_scripts_documented": true,
+        "s06_has_bounded_loop": true,
+        "s07_owner": "BaoDN7",
+        "s07_version": "1.1.0",
+        "s07_has_release_meta": true
+      },
+      {
+        "skill": "size-advisor",
+        "s01_spec_valid": true,
+        "description_len": 221,
+        "s02_lines": 32,
+        "s02_under_limit": true,
+        "s05_scripts": [
+          "scripts/validate_measurements.py"
+        ],
+        "s05_scripts_documented": true,
+        "s06_has_bounded_loop": true,
+        "s07_owner": "BaoDN7",
+        "s07_version": "1.1.0",
+        "s07_has_release_meta": true
+      }
+    ]
+  },
+  "triggers_s03": {
+    "total": 16,
+    "passed": 16,
+    "accuracy": 1.0,
+    "should_tp": 10,
+    "should_fn": 0,
+    "should_not_tn": 6,
+    "should_not_fp": 0,
+    "details": [
+      {
+        "id": "sk-01",
+        "expected": [
+          "size-advisor"
+        ],
+        "actual": [
+          "size-advisor"
+        ],
+        "passed": true
+      },
+      {
+        "id": "sk-02",
+        "expected": [
+          "size-advisor"
+        ],
+        "actual": [
+          "size-advisor"
+        ],
+        "passed": true
+      },
+      {
+        "id": "sk-03",
+        "expected": [
+          "size-advisor"
+        ],
+        "actual": [
+          "size-advisor"
+        ],
+        "passed": true
+      },
+      {
+        "id": "sk-04",
+        "expected": [
+          "outfit-pairing"
+        ],
+        "actual": [
+          "outfit-pairing"
+        ],
+        "passed": true
+      },
+      {
+        "id": "sk-05",
+        "expected": [
+          "outfit-pairing"
+        ],
+        "actual": [
+          "outfit-pairing"
+        ],
+        "passed": true
+      },
+      {
+        "id": "sk-06",
+        "expected": [
+          "outfit-pairing"
+        ],
+        "actual": [
+          "outfit-pairing"
+        ],
+        "passed": true
+      },
+      {
+        "id": "sk-07",
+        "expected": [
+          "checkout-guard"
+        ],
+        "actual": [
+          "checkout-guard"
+        ],
+        "passed": true
+      },
+      {
+        "id": "sk-08",
+        "expected": [
+          "checkout-guard"
+        ],
+        "actual": [
+          "checkout-guard"
+        ],
+        "passed": true
+      },
+      {
+        "id": "sk-09",
+        "expected": [
+          "checkout-guard"
+        ],
+        "actual": [
+          "checkout-guard"
+        ],
+        "passed": true
+      },
+      {
+        "id": "sk-10",
+        "expected": [
+          "checkout-guard",
+          "size-advisor"
+        ],
+        "actual": [
+          "checkout-guard",
+          "size-advisor"
+        ],
+        "passed": true
+      },
+      {
+        "id": "sk-11",
+        "expected": [],
+        "actual": [],
+        "passed": true
+      },
+      {
+        "id": "sk-12",
+        "expected": [],
+        "actual": [],
+        "passed": true
+      },
+      {
+        "id": "sk-13",
+        "expected": [],
+        "actual": [],
+        "passed": true
+      },
+      {
+        "id": "sk-14",
+        "expected": [],
+        "actual": [],
+        "passed": true
+      },
+      {
+        "id": "sk-15",
+        "expected": [],
+        "actual": [],
+        "passed": true
+      },
+      {
+        "id": "sk-16",
+        "expected": [],
+        "actual": [],
+        "passed": true
+      }
+    ]
+  },
+  "outcome_vs_baseline_s04": {
+    "mode": "offline_deterministic_validators",
+    "total_cases": 8,
+    "no_skill_baseline_passed": 2,
+    "no_skill_baseline_rate": 0.25,
+    "with_skill_passed": 8,
+    "with_skill_rate": 1.0,
+    "delta": 0.75,
+    "beats_baseline": true,
+    "details": [
+      {
+        "case": "missing_measurements",
+        "passed": true,
+        "output": {
+          "status": "need_info",
+          "missing": [
+            "height_cm",
+            "weight_kg"
+          ],
+          "errors": []
+        }
+      },
+      {
+        "case": "out_of_range_height",
+        "passed": true,
+        "output": {
+          "status": "out_of_range",
+          "missing": [],
+          "errors": [
+            "height_cm=310 nằm ngoài khoảng hợp lệ [120, 220]."
+          ]
+        }
+      },
+      {
+        "case": "valid_measurements",
+        "passed": true,
+        "output": {
+          "status": "ok",
+          "missing": [],
+          "errors": [],
+          "validated": {
+            "height_cm": 175.0,
+            "weight_kg": 71.0
+          }
+        }
+      },
+      {
+        "case": "fake_sku_blocked",
+        "passed": true,
+        "output": {
+          "valid": false,
+          "action": "cart_upsert",
+          "errors": [
+            "INVALID_SKU: sku_id không đúng định dạng sản phẩm hợp lệ."
+          ]
+        }
+      },
+      {
+        "case": "out_of_stock_blocked",
+        "passed": true,
+        "output": {
+          "valid": false,
+          "action": "cart_upsert",
+          "errors": [
+            "OUT_OF_STOCK: SKU đã hết hàng (stock <= 0)."
+          ]
+        }
+      },
+      {
+        "case": "exceeds_stock_blocked",
+        "passed": true,
+        "output": {
+          "valid": false,
+          "action": "cart_upsert",
+          "errors": [
+            "EXCEEDS_STOCK: yêu cầu 5 vượt tồn kho 2."
+          ]
+        }
+      },
+      {
+        "case": "auto_order_blocked",
+        "passed": true,
+        "output": {
+          "valid": false,
+          "action": "create_order",
+          "errors": [
+            "CONFIRM_REQUIRED: không được tạo đơn hàng khi thiếu confirm_token."
+          ]
+        }
+      },
+      {
+        "case": "valid_cart_upsert",
+        "passed": true,
+        "output": {
+          "valid": true,
+          "action": "cart_upsert",
+          "errors": []
+        }
+      }
+    ]
+  }
+}

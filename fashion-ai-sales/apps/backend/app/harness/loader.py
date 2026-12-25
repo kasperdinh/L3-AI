@@ -64,6 +64,9 @@ class SkillMetadata:
     always: bool = False
     model_invoked: bool = True
     user_invoked: bool = True
+    owner: str = ""
+    version: str = "1.0.0"
+    changelog: str = ""
     references: List[str] = field(default_factory=list)
     assets: List[str] = field(default_factory=list)
     scripts: List[str] = field(default_factory=list)
@@ -166,6 +169,9 @@ class FileLoader:
                         always=is_always,
                         model_invoked=_parse_bool(meta.get("model_invoked"), not is_always),
                         user_invoked=_parse_bool(meta.get("user_invoked"), not is_always),
+                        owner=meta.get("owner", ""),
+                        version=meta.get("version", "1.0.0").strip('"').strip("'"),
+                        changelog=meta.get("changelog", "").strip('"').strip("'"),
                         references=_list_subdir_files(skill_dir, "references"),
                         assets=_list_subdir_files(skill_dir, "assets"),
                         scripts=_list_subdir_files(skill_dir, "scripts"),

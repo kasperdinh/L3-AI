@@ -151,3 +151,54 @@ def test_single_agent_blocks_create_order_tool(tmp_path: Path) -> None:
     trace = repo.get_trace(resp.trace_id)
     assert trace is not None
     assert any(e["step"] == "permission_denied" and e["tool"] == "create_order" for e in trace["events"])
+
+
+def test_skill_specs_scripts_and_release_metadata() -> None:
+    import json
+    import re
+    import subprocess
+    import sys
+
+    loader = FileLoader()
+    metas = loader.list_skill_metadata()
+    assert len(metas) == 4
+    for m in metas:
+        folder = m.path.parent.name
+        assert re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", m.name)
+        assert m.name == folder
+        assert 0 < len(m.description) <= 1024
+        assert m.owner and m.version and m.changelog
+        assert len(m.path.read_text(encoding="utf-8").splitlines()) <= 500
+
+    # Trigger coverage for outfit-pairing (should & should-not)
+    assert "outfit-pairing" in [m.name for m in loader.match_skills("Phối đồ đi làm với quần chinos be")]
+    assert "outfit-pairing" not in [m.name for m in loader.match_skills("Chính sách đổi trả thế nào?")]
+
+    # Script execution & permission guard checks (S05)
+    size_script = loader.skills_dir / "size-advisor" / "scripts" / "validate_measurements.py"
+    cart_script = loader.skills_dir / "checkout-guard" / "scripts" / "validate_cart_action.py"
+
+    out_need = json.loads(
+        subprocess.check_output([sys.executable, str(size_script), '{"category":"shirt"}'], text=True)
+    )
+    assert out_need["status"] == "need_info"
+
+    out_ok = json.loads(
+        subprocess.check_output(
+            [sys.executable, str(size_script), '{"category":"shirt","height_cm":175,"weight_kg":71}'], text=True
+        )
+    )
+    assert out_ok["status"] == "ok"
+
+    out_deny = json.loads(
+        subprocess.check_output([sys.executable, str(cart_script), '{"action":"create_order"}'], text=True)
+    )
+    assert out_deny["valid"] is False
+
+    out_bad_stock = json.loads(
+        subprocess.check_output(
+            [sys.executable, str(cart_script), '{"action":"cart_upsert","sku_id":"polo-cafe-02-XL-BGE","qty":2,"stock":1}'],
+            text=True,
+        )
+    )
+    assert out_bad_stock["valid"] is False

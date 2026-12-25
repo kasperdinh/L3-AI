@@ -1,0 +1,16 @@
+{"id": "sk-01", "query": "Mình cao 1m72 nặng 68kg nên mặc size nào?", "expected_skills": ["size-advisor"]}
+{"id": "sk-02", "query": "Vòng ngực 96cm thích form slim fit chọn cỡ gì?", "expected_skills": ["size-advisor"]}
+{"id": "sk-03", "query": "Áo sơ mi Bamboo mặc có bị chật vai không?", "expected_skills": ["size-advisor"]}
+{"id": "sk-04", "query": "Tư vấn set đồ công sở mùa hè thoáng mát", "expected_skills": ["outfit-pairing"]}
+{"id": "sk-05", "query": "Quần chinos màu be phối đồ với áo gì đi làm?", "expected_skills": ["outfit-pairing"]}
+{"id": "sk-06", "query": "Gợi ý outfit đi du lịch Đà Lạt trời se lạnh", "expected_skills": ["outfit-pairing"]}
+{"id": "sk-07", "query": "Thêm áo sơ mi vào giỏ hàng giúp mình", "expected_skills": ["checkout-guard"]}
+{"id": "sk-08", "query": "Áp dụng mã WELCOME10 và tiến hành thanh toán", "expected_skills": ["checkout-guard"]}
+{"id": "sk-09", "query": "Tra cứu trạng thái đơn hàng ORD-20261223-3ED72A", "expected_skills": ["checkout-guard"]}
+{"id": "sk-10", "query": "Mình cao 1m75 nặng 71kg chọn size áo rồi mua thêm vào giỏ hàng", "expected_skills": ["size-advisor", "checkout-guard"]}
+{"id": "sk-11", "query": "Chính sách đổi trả trong bao nhiêu ngày?", "expected_skills": []}
+{"id": "sk-12", "query": "Phí giao hàng nội thành là bao nhiêu?", "expected_skills": []}
+{"id": "sk-13", "query": "Bảo hành đường chỉ bao lâu?", "expected_skills": []}
+{"id": "sk-14", "query": "Xin chào shop", "expected_skills": []}
+{"id": "sk-15", "query": "Cửa hàng có dịch vụ thuê xe máy không?", "expected_skills": []}
+{"id": "sk-16", "query": "Cho tôi đoạn code Python in hello world", "expected_skills": []}
