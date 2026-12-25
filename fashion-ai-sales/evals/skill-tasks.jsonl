@@ -14,3 +14,7 @@
 {"id": "sk-14", "query": "Xin chào shop", "expected_skills": []}
 {"id": "sk-15", "query": "Cửa hàng có dịch vụ thuê xe máy không?", "expected_skills": []}
 {"id": "sk-16", "query": "Cho tôi đoạn code Python in hello world", "expected_skills": []}
+{"id": "sk-17", "query": "Chính sách ưu đãi freeship áp dụng thế nào?", "expected_skills": []}
+{"id": "sk-18", "query": "Áo linen giặt máy được không và cách bảo quản thế nào?", "expected_skills": []}
+{"id": "sk-19", "query": "Mình cao 1m68 nặng 60kg, gợi ý outfit đi làm lịch sự", "expected_skills": ["size-advisor", "outfit-pairing"]}
+{"id": "sk-20", "query": "Kiểm tra giỏ hàng và xóa giúp mình sản phẩm bị trùng", "expected_skills": ["checkout-guard"]}

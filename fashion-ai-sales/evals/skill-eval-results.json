@@ -62,12 +62,14 @@
     ]
   },
   "triggers_s03": {
-    "total": 16,
-    "passed": 16,
+    "total": 20,
+    "passed": 20,
     "accuracy": 1.0,
-    "should_tp": 10,
+    "precision": 1.0,
+    "recall": 1.0,
+    "should_tp": 12,
     "should_fn": 0,
-    "should_not_tn": 6,
+    "should_not_tn": 8,
     "should_not_fp": 0,
     "details": [
       {
@@ -206,6 +208,40 @@
         "id": "sk-16",
         "expected": [],
         "actual": [],
+        "passed": true
+      },
+      {
+        "id": "sk-17",
+        "expected": [],
+        "actual": [],
+        "passed": true
+      },
+      {
+        "id": "sk-18",
+        "expected": [],
+        "actual": [],
+        "passed": true
+      },
+      {
+        "id": "sk-19",
+        "expected": [
+          "outfit-pairing",
+          "size-advisor"
+        ],
+        "actual": [
+          "outfit-pairing",
+          "size-advisor"
+        ],
+        "passed": true
+      },
+      {
+        "id": "sk-20",
+        "expected": [
+          "checkout-guard"
+        ],
+        "actual": [
+          "checkout-guard"
+        ],
         "passed": true
       }
     ]

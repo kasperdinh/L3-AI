@@ -99,10 +99,14 @@ def check_triggers(loader: FileLoader) -> Dict[str, Any]:
 
     passed = sum(1 for r in results if r["passed"])
     total = len(results)
+    precision = round(tp / (tp + fp), 4) if (tp + fp) else 0.0
+    recall = round(tp / (tp + fn), 4) if (tp + fn) else 0.0
     return {
         "total": total,
         "passed": passed,
         "accuracy": round(passed / total, 4) if total else 0.0,
+        "precision": precision,
+        "recall": recall,
         "should_tp": tp,
         "should_fn": fn,
         "should_not_tn": tn,
@@ -178,7 +182,10 @@ def main() -> int:
 
     print(f"Release gate : {'PASS' if release_passed else 'FAIL'}")
     print(f"S01/S02/S05/S06/S07 specs : {'PASS' if specs['all_passed'] else 'FAIL'}")
-    print(f"S03 triggers : {triggers['passed']}/{triggers['total']} ({triggers['accuracy'] * 100:.1f}%)")
+    print(
+        f"S03 triggers : {triggers['passed']}/{triggers['total']} ({triggers['accuracy'] * 100:.1f}%) "
+        f"| precision={triggers['precision'] * 100:.1f}% | recall={triggers['recall'] * 100:.1f}%"
+    )
     print(
         f"S04 outcome  : no-skill {outcome['no_skill_baseline_passed']}/{outcome['total_cases']} "
         f"({outcome['no_skill_baseline_rate'] * 100:.1f}%) -> with-skill "
