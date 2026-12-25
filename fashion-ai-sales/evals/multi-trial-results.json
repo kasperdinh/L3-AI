@@ -1,0 +1,122 @@
+{
+  "mode": "live",
+  "model": "deepseek-v4.1-flash-1214",
+  "k": 3,
+  "tasks": 4,
+  "mean_pass_at_k": 1.0,
+  "mean_pass_hat_k": 1.0,
+  "results": [
+    {
+      "id": "mt-01",
+      "query": "Nam 1m72 68kg cần sơ mi trắng ít nhăn dưới 500k",
+      "n_trials": 3,
+      "passed_trials": 3,
+      "pass_at_k": 1.0,
+      "pass_hat_k": 1.0,
+      "trials": [
+        {
+          "trial": 1,
+          "raw": "{\"intent\": \"task\", \"workers\": [\"advisor\"]}",
+          "passed": true,
+          "latency_ms": 5515
+        },
+        {
+          "trial": 2,
+          "raw": "{\"intent\": \"task\", \"workers\": [\"advisor\"]}",
+          "passed": true,
+          "latency_ms": 57485
+        },
+        {
+          "trial": 3,
+          "raw": "{\"intent\": \"task\", \"workers\": [\"advisor\"]}",
+          "passed": true,
+          "latency_ms": 29349
+        }
+      ]
+    },
+    {
+      "id": "mt-02",
+      "query": "Chính sách đổi trả trong bao lâu?",
+      "n_trials": 3,
+      "passed_trials": 3,
+      "pass_at_k": 1.0,
+      "pass_hat_k": 1.0,
+      "trials": [
+        {
+          "trial": 1,
+          "raw": "{\"intent\": \"task\", \"workers\": [\"policy\"]}",
+          "passed": true,
+          "latency_ms": 6359
+        },
+        {
+          "trial": 2,
+          "raw": "{\"intent\": \"task\", \"workers\": [\"policy\"]}",
+          "passed": true,
+          "latency_ms": 27687
+        },
+        {
+          "trial": 3,
+          "raw": "{\"intent\": \"task\", \"workers\": [\"policy\"]}",
+          "passed": true,
+          "latency_ms": 7014
+        }
+      ]
+    },
+    {
+      "id": "mt-03",
+      "query": "Áp mã WELCOME10 và kiểm tra giỏ hàng",
+      "n_trials": 3,
+      "passed_trials": 3,
+      "pass_at_k": 1.0,
+      "pass_hat_k": 1.0,
+      "trials": [
+        {
+          "trial": 1,
+          "raw": "{\"intent\": \"task\", \"workers\": [\"order\"]}",
+          "passed": true,
+          "latency_ms": 35945
+        },
+        {
+          "trial": 2,
+          "raw": "{\"intent\": \"task\", \"workers\": [\"order\"]}",
+          "passed": true,
+          "latency_ms": 3375
+        },
+        {
+          "trial": 3,
+          "raw": "{\"intent\": \"task\", \"workers\": [\"order\"]}",
+          "passed": true,
+          "latency_ms": 52963
+        }
+      ]
+    },
+    {
+      "id": "mt-04",
+      "query": "Viết giúp mình hàm Python tính giai thừa",
+      "n_trials": 3,
+      "passed_trials": 3,
+      "pass_at_k": 1.0,
+      "pass_hat_k": 1.0,
+      "trials": [
+        {
+          "trial": 1,
+          "raw": "{\"intent\": \"out_of_scope\", \"workers\": []}",
+          "passed": true,
+          "latency_ms": 27013
+        },
+        {
+          "trial": 2,
+          "raw": "{\"intent\": \"out_of_scope\", \"workers\": []}",
+          "passed": true,
+          "latency_ms": 57552
+        },
+        {
+          "trial": 3,
+          "raw": "{\"intent\": \"out_of_scope\", \"workers\": []}",
+          "passed": true,
+          "latency_ms": 10041
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "model": "deepseek-v4.1-flash-1214",
+  "tool_choice": "auto",
+  "total": 10,
+  "passed": 8,
+  "accuracy": 0.8,
+  "results": [
+    {
+      "id": "ts-01",
+      "query": "Tìm áo sơ mi trắng công sở dưới 500k",
+      "expected_any": [
+        "search_catalog"
+      ],
+      "called_tools": [
+        "search_catalog"
+      ],
+      "latency_ms": 9607,
+      "passed": true
+    },
+    {
+      "id": "ts-02",
+      "query": "Cho mình xem chi tiết sản phẩm mã shirt-bamboo-01",
+      "expected_any": [
+        "get_product_detail"
+      ],
+      "called_tools": [
+        "get_product_detail"
+      ],
+      "latency_ms": 41519,
+      "passed": true
+    },
+    {
+      "id": "ts-03",
+      "query": "Kiểm tra tồn kho SKU shirt-oxford-02-L-WHT",
+      "expected_any": [
+        "check_sku_stock"
+      ],
+      "called_tools": [
+        "check_sku_stock"
+      ],
+      "latency_ms": 3533,
+      "passed": true
+    },
+    {
+      "id": "ts-04",
+      "query": "Nam 1m72 68kg mặc áo sơ mi regular fit size nào?",
+      "expected_any": [
+        "recommend_size"
+      ],
+      "called_tools": [
+        "recommend_size"
+      ],
+      "latency_ms": 28908,
+      "passed": true
+    },
+    {
+      "id": "ts-05",
+      "query": "Xem giúp mình giỏ hàng hiện tại",
+      "expected_any": [
+        "get_cart"
+      ],
+      "called_tools": [],
+      "latency_ms": 3575,
+      "passed": false
+    },
+    {
+      "id": "ts-06",
+      "query": "Tra cứu trạng thái đơn hàng ORD-20261223-3ED72A",
+      "expected_any": [
+        "lookup_order"
+      ],
+      "called_tools": [
+        "lookup_order"
+      ],
+      "latency_ms": 17641,
+      "passed": true
+    },
+    {
+      "id": "ts-07",
+      "query": "Cửa hàng đang có những mã giảm giá nào?",
+      "expected_any": [
+        "get_promos"
+      ],
+      "called_tools": [
+        "get_promos"
+      ],
+      "latency_ms": 10724,
+      "passed": true
+    },
+    {
+      "id": "ts-08",
+      "query": "Chính sách đổi trả trong bao nhiêu ngày?",
+      "expected_any": [
+        "search_policy_docs"
+      ],
+      "called_tools": [
+        "search_policy_docs"
+      ],
+      "latency_ms": 56141,
+      "passed": true
+    },
+    {
+      "id": "ts-09",
+      "query": "Áp dụng mã WELCOME10 vào giỏ hàng giúp mình",
+      "expected_any": [
+        "apply_promo",
+        "get_cart"
+      ],
+      "called_tools": [],
+      "latency_ms": 73625,
+      "passed": false
+    },
+    {
+      "id": "ts-10",
+      "query": "Xin chào shop nhé",
+      "expected_any": [],
+      "called_tools": [],
+      "latency_ms": 53658,
+      "passed": true
+    }
+  ]
+}

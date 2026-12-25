@@ -31,6 +31,22 @@ class PlanStep(BaseModel):
     worker: Literal["advisor", "policy", "order"]
     goal: str
     done_when: str
+    status: Literal["pending", "done", "failed", "replanned"] = "pending"
+
+
+def build_execution_plan(workers: List[str]) -> List[PlanStep]:
+    """Construct typed plan steps with checkable done_when conditions for selected workers."""
+    templates = {
+        "advisor": ("Tư vấn sản phẩm/size/phối đồ/bảo quản đúng nhu cầu", "Trả lời bám tool thật, có product_cards hoặc thông số size/bảo quản"),
+        "policy": ("Tra cứu chính sách đổi trả, bảo hành, giao hàng hoặc ưu đãi", "Có citations hợp lệ hoặc abstain=true gọn 1–2 câu"),
+        "order": ("Kiểm tồn kho, thao tác giỏ hàng, promo hoặc tra cứu đơn", "Schema hợp lệ, không bán âm và chặn create_order thiếu confirm_token"),
+    }
+    steps: List[PlanStep] = []
+    for w in workers:
+        if w in templates:
+            goal, done_when = templates[w]
+            steps.append(PlanStep(worker=w, goal=goal, done_when=done_when))  # type: ignore[arg-type]
+    return steps
 
 
 def compact_history_for_budget(history: List[LLMMessage], max_chars: int = 3600) -> List[LLMMessage]:
@@ -111,6 +127,28 @@ LOAD_SKILL_TOOL_SPEC = ToolSpec(
         },
         "required": ["name"],
     },
+    permission="read",
+)
+
+SAVE_USER_MEMORY_TOOL_SPEC = ToolSpec(
+    name="save_user_memory",
+    description="Cập nhật sở thích hoặc số đo dài hạn của khách hàng theo session hiện tại (ghi đè thay vì nối đuôi, cấm lưu mật khẩu/API key).",
+    parameters={
+        "type": "object",
+        "properties": {
+            "key": {"type": "string", "description": "Khóa ngắn (vd: preferred_fit, height_cm, weight_kg, favorite_color)"},
+            "value": {"type": "string", "description": "Giá trị cần nhớ"},
+            "source": {"type": "string", "default": "user_chat"},
+        },
+        "required": ["key", "value"],
+    },
+    permission="write",
+)
+
+GET_USER_MEMORY_TOOL_SPEC = ToolSpec(
+    name="get_user_memory",
+    description="Đọc bộ nhớ dài hạn (số đo/sở thích kèm source & updated_at) của khách hàng trong session hiện tại.",
+    parameters={"type": "object", "properties": {}},
     permission="read",
 )
 
@@ -282,6 +320,8 @@ class OrchestratorRuntime:
         self._tool_specs[POLICY_DOCS_TOOL_SPEC.name] = POLICY_DOCS_TOOL_SPEC
         self._tool_specs[LOAD_SKILL_TOOL_SPEC.name] = LOAD_SKILL_TOOL_SPEC
         self._tool_specs[READ_SKILL_RESOURCE_TOOL_SPEC.name] = READ_SKILL_RESOURCE_TOOL_SPEC
+        self._tool_specs[SAVE_USER_MEMORY_TOOL_SPEC.name] = SAVE_USER_MEMORY_TOOL_SPEC
+        self._tool_specs[GET_USER_MEMORY_TOOL_SPEC.name] = GET_USER_MEMORY_TOOL_SPEC
 
         perm_map = {name: spec.permission for name, spec in self._tool_specs.items()}
         self._permission_gate = PermissionGate(perm_map)
@@ -485,7 +525,10 @@ class OrchestratorRuntime:
         worker_temp = float(profile["temperature"])
         worker_max_tokens = int(profile["max_tokens"])
 
-        allowed_tools = list(dict.fromkeys(agent_def.tools + ["load_skill", "read_skill_resource"]))
+        extra_tools = ["load_skill", "read_skill_resource", "get_user_memory"]
+        if worker_name == "advisor":
+            extra_tools.append("save_user_memory")
+        allowed_tools = list(dict.fromkeys(agent_def.tools + extra_tools))
         tool_specs = [self._tool_specs[n] for n in allowed_tools if n in self._tool_specs]
         llm = self.llm_router.get_for_agent(worker_name, fallback_tier=agent_def.tier)
 
@@ -634,6 +677,28 @@ class OrchestratorRuntime:
                                 result_data = {"error": {"code": "SKILL_RESOURCE_ERROR", "message": str(exc)}}
                                 is_error = True
                                 emit({"step": "permission_denied", "worker": worker_name, "tool": tc.name, "code": "SKILL_RESOURCE_ERROR", "reason": str(exc)})
+                            llm_payload_data = result_data
+                        elif tc.name == "save_user_memory":
+                            try:
+                                saved = self.repo.upsert_user_memory(
+                                    scope_id=session_id,
+                                    key=str(safe_args.get("key") or ""),
+                                    value=str(safe_args.get("value") or ""),
+                                    source=str(safe_args.get("source") or "user_chat"),
+                                )
+                                result_data = {"ok": True, "memory": saved}
+                                is_error = False
+                                emit({"step": "memory_updated", "worker": worker_name, "key": saved.get("key"), "source": saved.get("source")})
+                            except DomainError as exc:
+                                result_data = {"error": {"code": exc.code, "message": exc.message}}
+                                is_error = True
+                                emit({"step": "permission_denied", "worker": worker_name, "tool": tc.name, "code": exc.code, "reason": exc.message})
+                            llm_payload_data = result_data
+                        elif tc.name == "get_user_memory":
+                            memories = self.repo.get_user_memories(scope_id=session_id)
+                            result_data = {"items": memories}
+                            is_error = False
+                            emit({"step": "memory_read", "worker": worker_name, "count": len(memories)})
                             llm_payload_data = result_data
                         elif tc.name == "search_policy_docs":
                             t_tool = time.perf_counter()
@@ -848,6 +913,41 @@ class OrchestratorRuntime:
         total_prompt += p_plan
         total_completion += c_plan
 
+        plan_steps = build_execution_plan(workers)
+        plan_step_map = {s.worker: s for s in plan_steps}
+        if plan_steps:
+            emit(
+                {
+                    "step": "execution_plan",
+                    "steps": [s.model_dump() for s in plan_steps],
+                }
+            )
+
+        def _mark_step_result(w_name: str, err_code: Optional[str]) -> None:
+            st = plan_step_map.get(w_name)
+            if not st:
+                return
+            if not err_code:
+                st.status = "done"
+                return
+            st.status = "failed"
+            replan_action = (
+                "Fallback sang trả lời từ worker còn lại và hướng dẫn thao tác trực tiếp trên UI."
+                if len(workers) > 1
+                else "Dừng retry tự động, trả thông báo rõ ràng kèm nút thao tác trực tiếp trên UI."
+            )
+            st.status = "replanned"
+            emit(
+                {
+                    "step": "replan",
+                    "failed_worker": w_name,
+                    "error_code": err_code,
+                    "done_when": st.done_when,
+                    "action": replan_action,
+                    "steps": [s.model_dump() for s in plan_steps],
+                }
+            )
+
         # Stage 1: run read-only independent workers (advisor, policy) in parallel
         parallel_workers = [w for w in workers if w in ("advisor", "policy")]
         sequential_workers = [w for w in workers if w not in ("advisor", "policy")]
@@ -889,6 +989,7 @@ class OrchestratorRuntime:
                     total_completion += wc
                     if w_text:
                         worker_outputs_map[w_name] = w_text
+                    _mark_step_result(w_name, w_err_code)
                     if w_err_code and not first_error_code:
                         first_error_code = w_err_code
                         first_error_payload = w_err
@@ -920,6 +1021,7 @@ class OrchestratorRuntime:
                 total_completion += wc
                 if w_text:
                     worker_outputs_map[w_name] = w_text
+                _mark_step_result(w_name, w_err_code)
                 if w_err_code and not first_error_code:
                     first_error_code = w_err_code
                     first_error_payload = w_err

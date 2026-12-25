@@ -157,3 +157,64 @@ def test_rag_chunk_metadata_has_title_and_updated_date() -> None:
     assert hit["chunk_id"]
     assert hit["title"]
     assert len(hit["updated_date"]) == 10
+
+
+def test_long_term_memory_tools_and_plan_replanning(tmp_path: Path) -> None:
+    import pytest
+    from app.db.repository import DomainError
+
+    db_path = tmp_path / "mem_replan.db"
+    seed_database(db_path)
+    repo = SalesRepository(db_path)
+
+    # Scoped upsert (overwrites instead of appending) + source/date + credential guard
+    m1 = repo.upsert_user_memory("user_a", "preferred_fit", "slim", source="chat")
+    assert m1["value"] == "slim" and m1["source"] == "chat" and m1["updated_at"]
+    m2 = repo.upsert_user_memory("user_a", "preferred_fit", "regular", source="size_check")
+    assert m2["value"] == "regular"
+    assert len(repo.get_user_memories("user_a")) == 1
+    assert repo.get_user_memories("user_b") == []
+    with pytest.raises(DomainError) as exc:
+        repo.upsert_user_memory("user_a", "api_key", "sk-secret-123456")
+    assert exc.value.code == "CREDENTIAL_NOT_ALLOWED"
+
+    # Execution plan + replan emitted on worker failure
+    settings = replace(load_settings(db_path_override=db_path), worker_timeout_seconds=0.1)
+    mcp = SalesMCPClient(repo, use_stdio=False)
+
+    class SlowLLM:
+        def complete(self, *args, **kwargs) -> LLMResponse:
+            time.sleep(0.4)
+            return LLMResponse(stop_reason="end_turn", content="late", usage=Usage(1, 1))
+
+    class FastMemLLM:
+        def __init__(self) -> None:
+            self.n = 0
+
+        def complete(self, *args, **kwargs) -> LLMResponse:
+            self.n += 1
+            if self.n == 1:
+                return LLMResponse(
+                    stop_reason="tool_use",
+                    tool_calls=[
+                        ToolCall(id="m1", name="save_user_memory", arguments={"key": "favorite_color", "value": "Trắng"})
+                    ],
+                    usage=Usage(5, 5),
+                )
+            return LLMResponse(stop_reason="end_turn", content="Đã lưu màu yêu thích.", usage=Usage(5, 5))
+
+    class Router:
+        def __init__(self) -> None:
+            self.adv = FastMemLLM()
+
+        def get_for_agent(self, agent_name: str, fallback_tier: str = "fast"):
+            return self.adv if agent_name == "advisor" else SlowLLM()
+
+    orch = OrchestratorRuntime(settings=settings, repo=repo, llm_router=Router(), mcp_client=mcp)  # type: ignore[arg-type]
+    r = orch.handle_chat(ChatRequest(session_id="sess_mem", message="Tìm polo và cho hỏi đổi trả"))
+    tr = repo.get_trace(r.trace_id)
+    assert tr is not None
+    assert any(e["step"] == "execution_plan" for e in tr["events"])
+    assert any(e["step"] == "replan" and e["failed_worker"] == "policy" for e in tr["events"])
+    assert any(e["step"] == "memory_updated" and e["key"] == "favorite_color" for e in tr["events"])
+    assert repo.get_user_memories("sess_mem")[0]["value"] == "Trắng"

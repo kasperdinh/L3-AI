@@ -198,19 +198,30 @@ class SalesRepository:
         self.db_path = Path(db_path)
         if not self.db_path.exists():
             seed_database(self.db_path)
-        else:
-            # Ensure newly added tables exist on pre-existing SQLite databases
-            with self._connect(transactional=True) as conn:
-                conn.execute(
-                    """
-                    CREATE TABLE IF NOT EXISTS session_states (
-                        session_id TEXT PRIMARY KEY,
-                        history_json TEXT NOT NULL DEFAULT '[]',
-                        products_json TEXT NOT NULL DEFAULT '[]',
-                        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
-                    )
-                    """
+        # Ensure newly added tables exist on both fresh and pre-existing SQLite databases
+        with self._connect(transactional=True) as conn:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS session_states (
+                    session_id TEXT PRIMARY KEY,
+                    history_json TEXT NOT NULL DEFAULT '[]',
+                    products_json TEXT NOT NULL DEFAULT '[]',
+                    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
                 )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS user_memories (
+                    scope_id TEXT NOT NULL,
+                    key TEXT NOT NULL,
+                    value TEXT NOT NULL,
+                    source TEXT NOT NULL DEFAULT 'chat',
+                    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+                    PRIMARY KEY (scope_id, key)
+                )
+                """
+            )
 
     @contextmanager
     def _connect(self, transactional: bool = False) -> Iterator[sqlite3.Connection]:
@@ -877,3 +888,45 @@ class SalesRepository:
                     json.dumps(products, ensure_ascii=False),
                 ),
             )
+
+    def upsert_user_memory(
+        self,
+        scope_id: str,
+        key: str,
+        value: str,
+        source: str = "chat",
+    ) -> dict[str, Any]:
+        """Update (upsert) a single long-term memory entry scoped by user/session; rejects credentials."""
+        clean_key = key.strip().lower()[:64]
+        clean_val = value.strip()[:500]
+        if not clean_key or not clean_val:
+            raise DomainError("INVALID_MEMORY", "Thiếu key hoặc value khi lưu bộ nhớ.")
+        lowered = f"{clean_key} {clean_val}".lower()
+        if any(tok in lowered for tok in ("sk-", "api_key", "apikey", "password", "secret", "bearer ")):
+            raise DomainError("CREDENTIAL_NOT_ALLOWED", "Không được lưu thông tin xác thực/API key vào bộ nhớ dài hạn.")
+        with self._connect(transactional=True) as conn:
+            conn.execute(
+                """
+                INSERT INTO user_memories (scope_id, key, value, source, updated_at)
+                VALUES (?, ?, ?, ?, datetime('now'))
+                ON CONFLICT(scope_id, key) DO UPDATE SET
+                    value = excluded.value,
+                    source = excluded.source,
+                    updated_at = datetime('now')
+                """,
+                (scope_id, clean_key, clean_val, source.strip()[:64] or "chat"),
+            )
+            row = conn.execute(
+                "SELECT scope_id, key, value, source, updated_at FROM user_memories WHERE scope_id = ? AND key = ?",
+                (scope_id, clean_key),
+            ).fetchone()
+        return dict(row) if row else {}
+
+    def get_user_memories(self, scope_id: str) -> list[dict[str, Any]]:
+        """Read all long-term memory entries for the active scope only."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT key, value, source, updated_at FROM user_memories WHERE scope_id = ? ORDER BY updated_at DESC",
+                (scope_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
