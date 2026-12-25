@@ -4,6 +4,8 @@ model_invoked: true
 user_invoked: true
 owner: BaoDN7
 version: "1.1.0"
+status: active
+deprecated_at: null
 changelog: "1.0.0: checklist an toàn 3-tier; 1.1.0: thêm bounded loop, script validate_cart_action.py và release metadata"
 description: Kiểm soát an toàn giỏ hàng, tồn kho theo SKU, áp mã khuyến mãi vào giỏ hàng, bước xác nhận thanh toán và tra cứu mã đơn ORD-. Dùng khi khách muốn thêm/sửa/xóa giỏ hàng, áp mã giảm giá vào giỏ, thanh toán hoặc xem đơn hàng; không dùng cho tư vấn chọn size, phối đồ hay chỉ hỏi thông tin ưu đãi chung.
 triggers: giỏ hàng, mua, đặt hàng, thanh toán, checkout, giảm giá, voucher, promo, mã, welcome10, combo15, ord-, đơn hàng, chốt đơn

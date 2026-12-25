@@ -4,6 +4,8 @@ model_invoked: true
 user_invoked: true
 owner: BaoDN7
 version: "1.1.0"
+status: active
+deprecated_at: null
 changelog: "1.0.0: quy trình chọn size 3-tier; 1.1.0: thêm bounded loop, script validate_measurements.py và release metadata"
 description: Tư vấn chọn size quần áo theo chiều cao, cân nặng, số đo vòng ngực/eo/mông và form dáng (slim, regular, oversize). Dùng khi khách hỏi cỡ/size hoặc phân vân giữa 2 size; không dùng cho câu hỏi chính sách đổi trả/giao hàng.
 triggers: size, cỡ, chiều cao, cân nặng, kg, cm, 1m, ngực, eo, mông, chật, rộng, slim, oversize, mặc vừa

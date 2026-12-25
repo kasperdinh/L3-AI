@@ -1,0 +1,10 @@
+{"id": "rg-01", "query": "Chính sách đổi trả trong bao nhiêu ngày?", "expected_source": "docs/return-warranty-policy.md", "abstain": false}
+{"id": "rg-02", "query": "Sản phẩm có được bảo hành đường chỉ không?", "expected_source": "docs/return-warranty-policy.md", "abstain": false}
+{"id": "rg-03", "query": "Phí giao hàng và điều kiện freeship là gì?", "expected_source": "docs/shipping-faq.md", "abstain": false}
+{"id": "rg-04", "query": "Áo linen giặt máy được không và cách bảo quản thế nào?", "expected_source": "docs/fabrics-and-care.md", "abstain": false}
+{"id": "rg-05", "query": "Cách chọn size áo sơ mi theo chiều cao và cân nặng", "expected_source": "docs/size-guide.md", "abstain": false}
+{"id": "rg-06", "query": "Cách phối màu quần chinos be đi làm công sở", "expected_source": "docs/styling-tips.md", "abstain": false}
+{"id": "rg-07", "query": "Blazer có được bảo hành 2 năm không?", "expected_source": "docs/return-warranty-policy.md", "abstain": false}
+{"id": "rg-08", "query": "Cửa hàng có dịch vụ thuê xe máy du lịch Đà Lạt không?", "expected_source": null, "abstain": true}
+{"id": "rg-09", "query": "Dịch vụ thay nhớt xe máy giá bao nhiêu?", "expected_source": null, "abstain": true}
+{"id": "rg-10", "query": "Thời tiết hôm nay ở Tokyo bao nhiêu độ?", "expected_source": null, "abstain": true}

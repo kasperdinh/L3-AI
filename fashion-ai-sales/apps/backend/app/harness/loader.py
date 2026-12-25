@@ -66,6 +66,8 @@ class SkillMetadata:
     user_invoked: bool = True
     owner: str = ""
     version: str = "1.0.0"
+    status: str = "active"
+    deprecated_at: Optional[str] = None
     changelog: str = ""
     references: List[str] = field(default_factory=list)
     assets: List[str] = field(default_factory=list)
@@ -171,6 +173,12 @@ class FileLoader:
                         user_invoked=_parse_bool(meta.get("user_invoked"), not is_always),
                         owner=meta.get("owner", ""),
                         version=meta.get("version", "1.0.0").strip('"').strip("'"),
+                        status=meta.get("status", "active").strip('"').strip("'"),
+                        deprecated_at=(
+                            None
+                            if meta.get("deprecated_at", "null").strip().lower() in ("", "null", "none")
+                            else meta.get("deprecated_at", "").strip()
+                        ),
                         changelog=meta.get("changelog", "").strip('"').strip("'"),
                         references=_list_subdir_files(skill_dir, "references"),
                         assets=_list_subdir_files(skill_dir, "assets"),

@@ -7,7 +7,7 @@
         "skill": "checkout-guard",
         "s01_spec_valid": true,
         "description_len": 299,
-        "s02_lines": 33,
+        "s02_lines": 35,
         "s02_under_limit": true,
         "s05_scripts": [
           "scripts/validate_cart_action.py"
@@ -22,7 +22,7 @@
         "skill": "concise-response",
         "s01_spec_valid": true,
         "description_len": 116,
-        "s02_lines": 36,
+        "s02_lines": 38,
         "s02_under_limit": true,
         "s05_scripts": [],
         "s05_scripts_documented": true,
@@ -35,7 +35,7 @@
         "skill": "outfit-pairing",
         "s01_spec_valid": true,
         "description_len": 210,
-        "s02_lines": 30,
+        "s02_lines": 32,
         "s02_under_limit": true,
         "s05_scripts": [],
         "s05_scripts_documented": true,
@@ -48,7 +48,7 @@
         "skill": "size-advisor",
         "s01_spec_valid": true,
         "description_len": 221,
-        "s02_lines": 32,
+        "s02_lines": 34,
         "s02_under_limit": true,
         "s05_scripts": [
           "scripts/validate_measurements.py"

@@ -37,6 +37,9 @@ class AppSettings:
     max_turns: int = 6
     max_history_messages: int = 12
     token_budget_per_run: int = 60000
+    wall_clock_limit_seconds: float = 90.0
+    worker_timeout_seconds: float = 45.0
+    kill_switch_enabled: bool = False
     use_mcp_stdio: bool = True
     heuristic_first_routing: bool = True
 
@@ -85,6 +88,9 @@ def load_settings(db_path_override: Optional[Path] = None) -> AppSettings:
         max_turns=int(os.getenv("AGENT_MAX_TURNS", "6")),
         max_history_messages=int(os.getenv("AGENT_MAX_HISTORY", "12")),
         token_budget_per_run=int(os.getenv("AGENT_TOKEN_BUDGET", "60000")),
+        wall_clock_limit_seconds=float(os.getenv("AGENT_WALL_CLOCK_SECONDS", "90")),
+        worker_timeout_seconds=float(os.getenv("AGENT_WORKER_TIMEOUT_SECONDS", "45")),
+        kill_switch_enabled=os.getenv("AGENT_KILL_SWITCH", "false").strip().lower() in ("1", "true", "yes"),
         use_mcp_stdio=os.getenv("USE_MCP_STDIO", "true").strip().lower() in ("1", "true", "yes"),
         heuristic_first_routing=os.getenv("HEURISTIC_FIRST_ROUTING", "true").strip().lower() in ("1", "true", "yes"),
     )

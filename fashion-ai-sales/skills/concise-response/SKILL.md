@@ -5,6 +5,8 @@ model_invoked: false
 user_invoked: false
 owner: BaoDN7
 version: "1.1.0"
+status: active
+deprecated_at: null
 changelog: "1.0.0: tạo hướng dẫn SALT always-on; 1.1.0: thêm owner, version, changelog và giới hạn kiểm tra đầu ra"
 description: Quy tắc giao tiếp ngắn gọn (SALT) luôn áp dụng cho mọi phản hồi gửi khách hàng. Không gọi trực tiếp bằng lệnh slash.
 ---

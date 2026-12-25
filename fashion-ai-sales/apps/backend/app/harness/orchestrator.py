@@ -5,14 +5,14 @@ import re
 import threading
 import time
 import uuid
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 from typing import Any, Callable, Dict, List, Literal, Optional, Tuple
 
 from pydantic import BaseModel, Field, ValidationError
 
 from app.config import AppSettings
 from app.db.repository import SalesRepository
-from app.harness.hooks import HookRunner, TurnArtifacts
+from app.harness.hooks import HookRunner, TurnArtifacts, redact_secrets
 from app.harness.loader import FileLoader, wrap_user_query
 from app.harness.mcp_client import SalesMCPClient
 from app.harness.permissions import PermissionGate
@@ -23,6 +23,29 @@ from app.models import ChatRequest, ChatResponse, UIAction
 from app.rag.retriever import RAGRetriever, strip_accents
 
 VALID_WORKERS = ("advisor", "policy", "order")
+
+
+class PlanStep(BaseModel):
+    """Typed execution plan step with verifiable done_when condition (G4 AG 06)."""
+
+    worker: Literal["advisor", "policy", "order"]
+    goal: str
+    done_when: str
+
+
+def compact_history_for_budget(history: List[LLMMessage], max_chars: int = 3600) -> List[LLMMessage]:
+    """Keep recent turns intact and compact older messages when approaching context budget (G4 A05 / AG 05)."""
+    total_chars = sum(len(m.content or "") for m in history)
+    if total_chars <= max_chars or len(history) <= 4:
+        return list(history)
+    kept = list(history[-4:])
+    older = history[:-4]
+    summary_lines = [f"- {m.role}: {(m.content or '').strip()[:120]}" for m in older[-4:]]
+    compact_note = LLMMessage(
+        role="user",
+        content="[Tóm tắt hội thoại trước để tiết kiệm ngữ cảnh]\n" + "\n".join(summary_lines),
+    )
+    return [compact_note] + kept
 
 
 class OrchestratorPlan(BaseModel):
@@ -250,6 +273,9 @@ class OrchestratorRuntime:
         self.rag = rag_retriever or RAGRetriever()
         self._sessions: Dict[str, List[LLMMessage]] = {}
         self._session_products: Dict[str, List[Dict[str, Any]]] = {}
+        self._idempotency_cache: Dict[str, Tuple[Dict[str, Any], bool]] = {}
+        self._idempotency_lock = threading.Lock()
+        self._user_memory: Dict[str, Dict[str, Dict[str, str]]] = {}
 
         mcp_tools = self.mcp.list_tools()
         self._tool_specs: Dict[str, ToolSpec] = {t.name: t for t in mcp_tools}
@@ -463,24 +489,31 @@ class OrchestratorRuntime:
         tool_specs = [self._tool_specs[n] for n in allowed_tools if n in self._tool_specs]
         llm = self.llm_router.get_for_agent(worker_name, fallback_tier=agent_def.tier)
 
-        # Isolated context per worker: compact recent history + current request
-        messages: List[LLMMessage] = list(history[-4:]) + [LLMMessage(role="user", content=user_query)]
+        # Isolated context per worker: compacted recent history + current request
+        messages: List[LLMMessage] = compact_history_for_budget(history[-6:]) + [LLMMessage(role="user", content=user_query)]
 
         p_tok = 0
         c_tok = 0
         text = ""
         error_code: Optional[str] = None
         error_payload: Optional[Dict[str, str]] = None
+        worker_started = time.perf_counter()
+        last_failed_call_sig: Optional[str] = None
+        repeat_error_count = 0
+
+        tpl_meta = {
+            "template_id": agent_def.template_id,
+            "template_version": agent_def.version,
+            "template_hash": agent_def.content_hash,
+            "effort": profile["effort"],
+        }
 
         emit(
             {
                 "step": "worker_start",
                 "worker": worker_name,
                 "model": worker_cfg.model,
-                "template_id": agent_def.template_id,
-                "template_version": agent_def.version,
-                "template_hash": agent_def.content_hash,
-                "effort": profile["effort"],
+                **tpl_meta,
                 "skills": [s.metadata.name for s in explicit_skills],
             }
         )
@@ -488,10 +521,15 @@ class OrchestratorRuntime:
         max_worker_turns = self.settings.max_turns
         ran_tools_last = False
         for turn in range(1, max_worker_turns + 1):
+            if (time.perf_counter() - worker_started) >= self.settings.wall_clock_limit_seconds:
+                error_code = "WALL_CLOCK_TIMEOUT"
+                error_payload = {"code": error_code, "message": f"Worker '{worker_name}' chạm giới hạn thời gian."}
+                emit({"step": "wall_clock_timeout", "worker": worker_name, **tpl_meta})
+                break
             if (p_tok + c_tok) >= remaining_tokens:
                 error_code = "TOKEN_BUDGET_EXCEEDED"
                 error_payload = {"code": error_code, "message": f"Worker '{worker_name}' vượt ngân sách token."}
-                emit({"step": "worker_budget_exceeded", "worker": worker_name})
+                emit({"step": "worker_budget_exceeded", "worker": worker_name, **tpl_meta})
                 break
 
             emit(
@@ -516,7 +554,7 @@ class OrchestratorRuntime:
                 ms = int((time.perf_counter() - t0) * 1000)
                 error_code = exc.code
                 error_payload = {"code": exc.code, "message": exc.message}
-                emit({"step": "worker_llm_error", "worker": worker_name, "code": exc.code, "message": exc.message, "latency_ms": ms})
+                emit({"step": "worker_llm_error", "worker": worker_name, "code": exc.code, "message": exc.message, "latency_ms": ms, **tpl_meta})
                 return f"[{worker_name}:{exc.code}] {exc.message}", p_tok, c_tok, error_code, error_payload
 
             ms = int((time.perf_counter() - t0) * 1000)
@@ -532,6 +570,7 @@ class OrchestratorRuntime:
                     "tool_calls": [tc.name for tc in resp.tool_calls],
                     "tokens": resp.usage.total_tokens,
                     "latency_ms": ms,
+                    **tpl_meta,
                 }
             )
 
@@ -634,7 +673,21 @@ class OrchestratorRuntime:
                             )
                         else:
                             t_tool = time.perf_counter()
-                            result_data, is_error = self.mcp.call_tool(tc.name, safe_args)
+                            idem_key = safe_args.get("idempotency_key")
+                            cache_key = f"{session_id}:{tc.name}:{idem_key}" if idem_key else None
+                            replayed = False
+                            if cache_key:
+                                with self._idempotency_lock:
+                                    cached = self._idempotency_cache.get(cache_key)
+                                if cached is not None:
+                                    result_data, is_error = cached
+                                    replayed = True
+                            if not replayed:
+                                call_args = {k: v for k, v in safe_args.items() if k != "idempotency_key"}
+                                result_data, is_error = self.mcp.call_tool(tc.name, call_args)
+                                if cache_key and not is_error:
+                                    with self._idempotency_lock:
+                                        self._idempotency_cache[cache_key] = (result_data, is_error)
                             with artifacts_lock:
                                 HookRunner.collect_post_tool(tc.name, result_data, is_error, artifacts)
                             llm_payload_data = (
@@ -647,9 +700,20 @@ class OrchestratorRuntime:
                                     "tool": tc.name,
                                     "args": safe_args,
                                     "is_error": is_error,
+                                    "idempotent_replay": replayed,
                                     "latency_ms": int((time.perf_counter() - t_tool) * 1000),
                                 }
                             )
+                            if is_error:
+                                sig = f"{tc.name}:{json.dumps(safe_args, sort_keys=True, ensure_ascii=False)}"
+                                if sig == last_failed_call_sig:
+                                    repeat_error_count += 1
+                                else:
+                                    last_failed_call_sig = sig
+                                    repeat_error_count = 1
+                            else:
+                                last_failed_call_sig = None
+                                repeat_error_count = 0
 
                     messages.append(
                         LLMMessage(
@@ -659,6 +723,11 @@ class OrchestratorRuntime:
                             content=json.dumps(llm_payload_data, ensure_ascii=False),
                         )
                     )
+                if repeat_error_count >= 2:
+                    error_code = "NO_PROGRESS_DETECTED"
+                    error_payload = {"code": error_code, "message": "Dừng vòng lặp vì cùng một lời gọi tool lỗi lặp lại liên tiếp."}
+                    emit({"step": "no_progress_detected", "worker": worker_name, "signature": last_failed_call_sig})
+                    break
                 continue
 
             ran_tools_last = False
@@ -697,12 +766,13 @@ class OrchestratorRuntime:
                         "model": final_resp.model,
                         "tokens": final_resp.usage.total_tokens,
                         "latency_ms": int((time.perf_counter() - t0) * 1000),
+                        **tpl_meta,
                     }
                 )
             except LLMError as exc:
                 error_code = exc.code
                 error_payload = {"code": exc.code, "message": exc.message}
-                emit({"step": "worker_llm_error", "worker": worker_name, "code": exc.code, "message": exc.message})
+                emit({"step": "worker_llm_error", "worker": worker_name, "code": exc.code, "message": exc.message, **tpl_meta})
                 return f"[{worker_name}:{exc.code}] {exc.message}", p_tok, c_tok, error_code, error_payload
 
         return text, p_tok, c_tok, error_code, error_payload
@@ -719,9 +789,10 @@ class OrchestratorRuntime:
         artifacts_lock = threading.Lock()
 
         def emit(ev: Dict[str, Any]) -> None:
+            safe_ev = redact_secrets(ev)
             with emit_lock:
                 enriched = {
-                    **ev,
+                    **safe_ev,
                     "elapsed_ms": int((time.perf_counter() - started) * 1000),
                     "trace_id": trace_id,
                 }
@@ -730,6 +801,22 @@ class OrchestratorRuntime:
                 event_callback(enriched)
 
         emit({"step": "orchestrator_start", "session_id": req.session_id, "query": req.message})
+
+        if self.settings.kill_switch_enabled:
+            cart_summary, state = self.repo.get_cart(req.session_id)
+            emit({"step": "kill_switch_active", "code": "SERVICE_PAUSED"})
+            return ChatResponse(
+                session_id=req.session_id,
+                trace_id=trace_id,
+                reply="Trợ lý AI đang tạm dừng bảo trì theo cấu hình vận hành. Bạn vẫn có thể xem sản phẩm hoặc thao tác giỏ hàng trực tiếp trên giao diện.",
+                state=state,
+                citations=[],
+                product_cards=[],
+                cart_summary=cart_summary,
+                ui_actions=[],
+                order=None,
+                error={"code": "SERVICE_PAUSED", "message": "Kill switch đang bật."},
+            )
 
         # User-invoked slash command (e.g. /size-advisor, /outfit-pairing, /checkout-guard)
         user_skill_name, effective_query = self.loader.parse_slash_command(req.message)
@@ -788,7 +875,16 @@ class OrchestratorRuntime:
                     for w_name in parallel_workers
                 }
                 for w_name in parallel_workers:
-                    w_text, wp, wc, w_err_code, w_err = futures[w_name].result()
+                    try:
+                        w_text, wp, wc, w_err_code, w_err = futures[w_name].result(
+                            timeout=self.settings.worker_timeout_seconds
+                        )
+                    except FuturesTimeoutError:
+                        w_text = f"Phần xử lý {w_name} tạm quá thời gian chờ nên chưa hoàn tất."
+                        wp, wc = 0, 0
+                        w_err_code = "WORKER_TIMEOUT"
+                        w_err = {"code": w_err_code, "message": f"Worker '{w_name}' quá thời gian {self.settings.worker_timeout_seconds}s."}
+                        emit({"step": "worker_timeout", "worker": w_name, "timeout_s": self.settings.worker_timeout_seconds})
                     total_prompt += wp
                     total_completion += wc
                     if w_text:

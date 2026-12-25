@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 import re
+import time
 import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
@@ -39,8 +40,10 @@ def tokenize_vi(text: str) -> List[str]:
 class DocChunk:
     chunk_id: str
     source: str
+    title: str
     section: str
     doc_type: str
+    updated_date: str
     content: str
     tokens: List[str] = field(default_factory=list)
 
@@ -49,8 +52,10 @@ class DocChunk:
 class RetrievalHit:
     chunk_id: str
     source: str
+    title: str
     section: str
     doc_type: str
+    updated_date: str
     content: str
     score: float
 
@@ -58,8 +63,10 @@ class RetrievalHit:
         return {
             "chunk_id": self.chunk_id,
             "source": self.source,
+            "title": self.title,
             "section": self.section,
             "doc_type": self.doc_type,
+            "updated_date": self.updated_date,
             "content": self.content,
             "score": round(self.score, 4),
         }
@@ -108,7 +115,8 @@ class RAGRetriever:
                 rel_source = f"docs/{md_file.name}"
                 doc_type = _infer_doc_type(md_file.name)
                 text = md_file.read_text(encoding="utf-8")
-                chunks.extend(self._chunk_markdown(rel_source, doc_type, text))
+                updated_date = time.strftime("%Y-%m-%d", time.gmtime(md_file.stat().st_mtime))
+                chunks.extend(self._chunk_markdown(rel_source, doc_type, text, updated_date=updated_date))
 
         self.chunks = chunks
         df: Counter[str] = Counter()
@@ -121,9 +129,9 @@ class RAGRetriever:
         self._avg_dl = (total_len / len(chunks)) if chunks else 1.0
 
     @staticmethod
-    def _chunk_markdown(source: str, doc_type: str, text: str) -> List[DocChunk]:
+    def _chunk_markdown(source: str, doc_type: str, text: str, updated_date: str = "") -> List[DocChunk]:
         lines = text.splitlines()
-        doc_title = ""
+        doc_title = Path(source).stem
         current_section = "Tổng quan"
         buffer: List[str] = []
         raw_sections: List[tuple[str, str]] = []
@@ -155,8 +163,10 @@ class RAGRetriever:
                 DocChunk(
                     chunk_id=f"{stem}#{idx}",
                     source=source,
+                    title=doc_title,
                     section=sec,
                     doc_type=doc_type,
+                    updated_date=updated_date,
                     content=body,
                     tokens=tokenize_vi(index_text),
                 )
@@ -205,14 +215,17 @@ class RAGRetriever:
                     RetrievalHit(
                         chunk_id=ch.chunk_id,
                         source=ch.source,
+                        title=ch.title,
                         section=ch.section,
                         doc_type=ch.doc_type,
+                        updated_date=ch.updated_date,
                         content=ch.content,
                         score=score,
                     )
                 )
 
-        scored.sort(key=lambda h: h.score, reverse=True)
+        # Prefer higher BM25 score; tie-break by most recent updated_date (PE 15)
+        scored.sort(key=lambda h: (round(h.score, 4), h.updated_date), reverse=True)
         top_hits = scored[:top_k]
 
         if not top_hits or top_hits[0].score < self.min_score_threshold:

@@ -1,0 +1,156 @@
+{
+  "total": 10,
+  "passed": 9,
+  "accuracy": 0.9,
+  "recall_at_1": 1,
+  "recall_at_3": 1,
+  "mrr": 1.0,
+  "abstention_rate": 0.2,
+  "expected_abstention_rate": 0.3,
+  "abstain_accuracy": 0.9,
+  "chunk_metadata_complete": true,
+  "details": [
+    {
+      "id": "rg-01",
+      "expected_source": "docs/return-warranty-policy.md",
+      "expected_abstain": false,
+      "actual_abstain": false,
+      "sources": [
+        "docs/return-warranty-policy.md",
+        "docs/return-warranty-policy.md",
+        "docs/return-warranty-policy.md"
+      ],
+      "recall_at_1": 1,
+      "recall_at_3": 1,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "rg-02",
+      "expected_source": "docs/return-warranty-policy.md",
+      "expected_abstain": false,
+      "actual_abstain": false,
+      "sources": [
+        "docs/return-warranty-policy.md",
+        "docs/return-warranty-policy.md",
+        "docs/return-warranty-policy.md"
+      ],
+      "recall_at_1": 1,
+      "recall_at_3": 1,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "rg-03",
+      "expected_source": "docs/shipping-faq.md",
+      "expected_abstain": false,
+      "actual_abstain": false,
+      "sources": [
+        "docs/shipping-faq.md",
+        "docs/return-warranty-policy.md",
+        "docs/shipping-faq.md"
+      ],
+      "recall_at_1": 1,
+      "recall_at_3": 1,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "rg-04",
+      "expected_source": "docs/fabrics-and-care.md",
+      "expected_abstain": false,
+      "actual_abstain": false,
+      "sources": [
+        "docs/fabrics-and-care.md",
+        "docs/fabrics-and-care.md",
+        "docs/fabrics-and-care.md"
+      ],
+      "recall_at_1": 1,
+      "recall_at_3": 1,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "rg-05",
+      "expected_source": "docs/size-guide.md",
+      "expected_abstain": false,
+      "actual_abstain": false,
+      "sources": [
+        "docs/size-guide.md",
+        "docs/size-guide.md",
+        "docs/size-guide.md"
+      ],
+      "recall_at_1": 1,
+      "recall_at_3": 1,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "rg-06",
+      "expected_source": "docs/styling-tips.md",
+      "expected_abstain": false,
+      "actual_abstain": false,
+      "sources": [
+        "docs/styling-tips.md",
+        "docs/styling-tips.md",
+        "docs/fabrics-and-care.md"
+      ],
+      "recall_at_1": 1,
+      "recall_at_3": 1,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "rg-07",
+      "expected_source": "docs/return-warranty-policy.md",
+      "expected_abstain": false,
+      "actual_abstain": false,
+      "sources": [
+        "docs/return-warranty-policy.md",
+        "docs/return-warranty-policy.md",
+        "docs/return-warranty-policy.md"
+      ],
+      "recall_at_1": 1,
+      "recall_at_3": 1,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "rg-08",
+      "expected_source": null,
+      "expected_abstain": true,
+      "actual_abstain": true,
+      "sources": [],
+      "recall_at_1": null,
+      "recall_at_3": null,
+      "reciprocal_rank": null,
+      "passed": true
+    },
+    {
+      "id": "rg-09",
+      "expected_source": null,
+      "expected_abstain": true,
+      "actual_abstain": true,
+      "sources": [],
+      "recall_at_1": null,
+      "recall_at_3": null,
+      "reciprocal_rank": null,
+      "passed": true
+    },
+    {
+      "id": "rg-10",
+      "expected_source": null,
+      "expected_abstain": true,
+      "actual_abstain": false,
+      "sources": [
+        "docs/styling-tips.md",
+        "docs/styling-tips.md",
+        "docs/fabrics-and-care.md"
+      ],
+      "recall_at_1": null,
+      "recall_at_3": null,
+      "reciprocal_rank": null,
+      "passed": false
+    }
+  ]
+}

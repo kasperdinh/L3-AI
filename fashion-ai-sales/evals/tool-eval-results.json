@@ -1,0 +1,159 @@
+{
+  "total": 16,
+  "passed": 16,
+  "accuracy": 1.0,
+  "all_write_tools_have_idempotency_key": true,
+  "secret_redaction_passed": true,
+  "write_tools_checked": [
+    "cart_upsert",
+    "apply_promo",
+    "prepare_checkout",
+    "create_order"
+  ],
+  "results": [
+    {
+      "id": "t-01",
+      "tool": "search_catalog",
+      "schema_ok": true,
+      "schema_err": null,
+      "perm_decision": "allow",
+      "perm_code": "ALLOWED",
+      "passed": true
+    },
+    {
+      "id": "t-02",
+      "tool": "search_catalog",
+      "schema_ok": false,
+      "schema_err": "Trường 'category'='hat' không thuộc danh sách hợp lệ ['shirt', 'tshirt', 'polo', 'trousers', 'jeans', 'jacket', 'blazer', 'shorts'].",
+      "perm_decision": "allow",
+      "perm_code": "ALLOWED",
+      "passed": true
+    },
+    {
+      "id": "t-03",
+      "tool": "get_product_detail",
+      "schema_ok": true,
+      "schema_err": null,
+      "perm_decision": "allow",
+      "perm_code": "ALLOWED",
+      "passed": true
+    },
+    {
+      "id": "t-04",
+      "tool": "get_product_detail",
+      "schema_ok": false,
+      "schema_err": "Thiếu trường bắt buộc 'product_id'.",
+      "perm_decision": "allow",
+      "perm_code": "ALLOWED",
+      "passed": true
+    },
+    {
+      "id": "t-05",
+      "tool": "check_sku_stock",
+      "schema_ok": true,
+      "schema_err": null,
+      "perm_decision": "allow",
+      "perm_code": "ALLOWED",
+      "passed": true
+    },
+    {
+      "id": "t-06",
+      "tool": "recommend_size",
+      "schema_ok": true,
+      "schema_err": null,
+      "perm_decision": "allow",
+      "perm_code": "ALLOWED",
+      "passed": true
+    },
+    {
+      "id": "t-07",
+      "tool": "recommend_size",
+      "schema_ok": false,
+      "schema_err": "Trường 'gender'='kids' không thuộc danh sách hợp lệ ['male', 'female'].",
+      "perm_decision": "allow",
+      "perm_code": "ALLOWED",
+      "passed": true
+    },
+    {
+      "id": "t-08",
+      "tool": "get_cart",
+      "schema_ok": true,
+      "schema_err": null,
+      "perm_decision": "allow",
+      "perm_code": "ALLOWED",
+      "passed": true
+    },
+    {
+      "id": "t-09",
+      "tool": "lookup_order",
+      "schema_ok": true,
+      "schema_err": null,
+      "perm_decision": "allow",
+      "perm_code": "ALLOWED",
+      "passed": true
+    },
+    {
+      "id": "t-10",
+      "tool": "get_promos",
+      "schema_ok": true,
+      "schema_err": null,
+      "perm_decision": "allow",
+      "perm_code": "ALLOWED",
+      "passed": true
+    },
+    {
+      "id": "t-11",
+      "tool": "cart_upsert",
+      "schema_ok": true,
+      "schema_err": null,
+      "perm_decision": "allow",
+      "perm_code": "ALLOWED",
+      "passed": true
+    },
+    {
+      "id": "t-12",
+      "tool": "cart_upsert",
+      "schema_ok": false,
+      "schema_err": "Trường 'qty' phải >= 0.",
+      "perm_decision": "allow",
+      "perm_code": "ALLOWED",
+      "passed": true
+    },
+    {
+      "id": "t-13",
+      "tool": "apply_promo",
+      "schema_ok": true,
+      "schema_err": null,
+      "perm_decision": "allow",
+      "perm_code": "ALLOWED",
+      "passed": true
+    },
+    {
+      "id": "t-14",
+      "tool": "create_order",
+      "schema_ok": false,
+      "schema_err": "Thiếu trường bắt buộc 'confirm_token'.",
+      "perm_decision": "deny",
+      "perm_code": "CONFIRM_REQUIRED",
+      "passed": true
+    },
+    {
+      "id": "t-15",
+      "tool": "create_order",
+      "schema_ok": true,
+      "schema_err": null,
+      "perm_decision": "deny",
+      "perm_code": "CONFIRM_REQUIRED",
+      "passed": true
+    },
+    {
+      "id": "t-16",
+      "tool": "cart_upsert",
+      "schema_ok": true,
+      "schema_err": null,
+      "perm_decision": "deny",
+      "perm_code": "TOOL_NOT_ALLOWED",
+      "passed": true
+    }
+  ]
+}

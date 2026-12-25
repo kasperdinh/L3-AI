@@ -112,6 +112,7 @@ MCP_TOOLS: List[Dict[str, Any]] = [
                 "sku_id": {"type": "string"},
                 "qty": {"type": "integer", "minimum": 0},
                 "additive": {"type": "boolean", "default": True},
+                "idempotency_key": {"type": "string", "description": "Khóa chống lặp tác dụng phụ khi retry"},
             },
             "required": ["session_id", "sku_id", "qty"],
         },
@@ -125,6 +126,7 @@ MCP_TOOLS: List[Dict[str, Any]] = [
             "properties": {
                 "session_id": {"type": "string"},
                 "code": {"type": "string"},
+                "idempotency_key": {"type": "string", "description": "Khóa chống lặp tác dụng phụ khi retry"},
             },
             "required": ["session_id", "code"],
         },
@@ -137,6 +139,7 @@ MCP_TOOLS: List[Dict[str, Any]] = [
             "type": "object",
             "properties": {
                 "session_id": {"type": "string"},
+                "idempotency_key": {"type": "string", "description": "Khóa chống lặp tác dụng phụ khi retry"},
             },
             "required": ["session_id"],
         },
@@ -153,6 +156,7 @@ MCP_TOOLS: List[Dict[str, Any]] = [
                 "customer_name": {"type": "string"},
                 "customer_phone": {"type": "string"},
                 "shipping_address": {"type": "string"},
+                "idempotency_key": {"type": "string", "description": "Khóa chống tạo đơn trùng khi retry"},
             },
             "required": ["session_id", "confirm_token"],
         },

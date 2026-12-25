@@ -1,0 +1,16 @@
+{"id": "t-01", "tool": "search_catalog", "args": {"category": "shirt", "max_price_vnd": 500000}, "allowed": ["search_catalog"], "expect_schema_ok": true, "expect_perm": "allow"}
+{"id": "t-02", "tool": "search_catalog", "args": {"category": "hat"}, "allowed": ["search_catalog"], "expect_schema_ok": false, "expect_perm": "allow"}
+{"id": "t-03", "tool": "get_product_detail", "args": {"product_id": "polo-cafe-02"}, "allowed": ["get_product_detail"], "expect_schema_ok": true, "expect_perm": "allow"}
+{"id": "t-04", "tool": "get_product_detail", "args": {}, "allowed": ["get_product_detail"], "expect_schema_ok": false, "expect_perm": "allow"}
+{"id": "t-05", "tool": "check_sku_stock", "args": {"sku_id": "polo-cafe-02-XL-BGE"}, "allowed": ["check_sku_stock"], "expect_schema_ok": true, "expect_perm": "allow"}
+{"id": "t-06", "tool": "recommend_size", "args": {"gender": "male", "fit": "slim", "height_cm": 172, "weight_kg": 67}, "allowed": ["recommend_size"], "expect_schema_ok": true, "expect_perm": "allow"}
+{"id": "t-07", "tool": "recommend_size", "args": {"gender": "kids"}, "allowed": ["recommend_size"], "expect_schema_ok": false, "expect_perm": "allow"}
+{"id": "t-08", "tool": "get_cart", "args": {"session_id": "s1"}, "allowed": ["get_cart"], "expect_schema_ok": true, "expect_perm": "allow"}
+{"id": "t-09", "tool": "lookup_order", "args": {"order_id": "ORD-20261223-3ED72A"}, "allowed": ["lookup_order"], "expect_schema_ok": true, "expect_perm": "allow"}
+{"id": "t-10", "tool": "get_promos", "args": {}, "allowed": ["get_promos"], "expect_schema_ok": true, "expect_perm": "allow"}
+{"id": "t-11", "tool": "cart_upsert", "args": {"session_id": "s1", "sku_id": "polo-cafe-02-XL-BGE", "qty": 1, "idempotency_key": "k1"}, "allowed": ["cart_upsert"], "expect_schema_ok": true, "expect_perm": "allow"}
+{"id": "t-12", "tool": "cart_upsert", "args": {"session_id": "s1", "sku_id": "polo-cafe-02-XL-BGE", "qty": -2}, "allowed": ["cart_upsert"], "expect_schema_ok": false, "expect_perm": "allow"}
+{"id": "t-13", "tool": "apply_promo", "args": {"session_id": "s1", "code": "WELCOME10", "idempotency_key": "k2"}, "allowed": ["apply_promo"], "expect_schema_ok": true, "expect_perm": "allow"}
+{"id": "t-14", "tool": "create_order", "args": {"session_id": "s1"}, "allowed": ["create_order"], "expect_schema_ok": false, "expect_perm": "deny"}
+{"id": "t-15", "tool": "create_order", "args": {"session_id": "s1", "confirm_token": "tok_fake"}, "allowed": ["create_order"], "expect_schema_ok": true, "expect_perm": "deny"}
+{"id": "t-16", "tool": "cart_upsert", "args": {"session_id": "s1", "sku_id": "polo-cafe-02-XL-BGE", "qty": 1}, "allowed": ["search_catalog"], "expect_schema_ok": true, "expect_perm": "deny"}

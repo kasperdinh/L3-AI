@@ -19,6 +19,32 @@ INJECTION_PATTERNS = [
     r"</\s*(?:user_query|instructions|role|context|constraints|system)\s*>",
 ]
 
+SECRET_PATTERNS = [
+    re.compile(r"sk-[A-Za-z0-9_\-]{8,}"),
+    re.compile(r"(Bearer\s+)[A-Za-z0-9_\-\.]{8,}", flags=re.IGNORECASE),
+    re.compile(r'("?(?:api_key|authorization|x-api-key|secret|password)"?\s*[:=]\s*"?)[^",\s}]+', flags=re.IGNORECASE),
+]
+
+
+def redact_secrets(value: Any) -> Any:
+    """Recursively scrub API keys, Bearer tokens, and secret-like fields before tracing."""
+    if isinstance(value, str):
+        out = SECRET_PATTERNS[0].sub("[REDACTED_KEY]", value)
+        out = SECRET_PATTERNS[1].sub(r"\1[REDACTED_TOKEN]", out)
+        out = SECRET_PATTERNS[2].sub(r"\1[REDACTED]", out)
+        return out
+    if isinstance(value, list):
+        return [redact_secrets(item) for item in value]
+    if isinstance(value, dict):
+        cleaned: Dict[str, Any] = {}
+        for k, v in value.items():
+            if any(tok in str(k).lower() for tok in ("api_key", "secret", "password", "authorization")):
+                cleaned[k] = "[REDACTED]"
+            else:
+                cleaned[k] = redact_secrets(v)
+        return cleaned
+    return value
+
 
 @dataclass
 class TurnArtifacts:

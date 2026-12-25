@@ -4,6 +4,8 @@ model_invoked: true
 user_invoked: true
 owner: BaoDN7
 version: "1.1.0"
+status: active
+deprecated_at: null
 changelog: "1.0.0: quy trình phối đồ 3-tier; 1.1.0: thêm bounded loop nới bộ lọc, ghi chú script N/A và release metadata"
 description: Gợi ý phối đồ hoàn chỉnh theo hoàn cảnh (công sở, đi chơi, du lịch, mùa nóng, trời se lạnh) và nguyên tắc phối màu. Dùng khi khách hỏi mặc gì/phối set đồ; không dùng khi khách chỉ kiểm tra giỏ hàng hoặc mã đơn.
 triggers: phối đồ, mặc kèm, set đồ, outfit, đi làm, công sở, đi chơi, du lịch, dự tiệc, mùa hè, se lạnh, layering, kết hợp
