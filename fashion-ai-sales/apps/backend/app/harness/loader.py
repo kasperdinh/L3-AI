@@ -196,8 +196,8 @@ class FileLoader:
             return ""
         lines = [
             "<available_skills>",
-            "Chỉ gọi tool load_skill(name) khi thực sự cần quy trình chi tiết của skill phù hợp. "
-            "Có thể gọi song song với các tool tra cứu khác.",
+            "Khi yêu cầu khớp mô tả của một skill bên dưới, hãy gọi load_skill(name) song song với các tool tra cứu ở lượt đầu. "
+            "Không gọi skill cho các yêu cầu ngoài phạm vi mô tả.",
         ]
         for meta in invocable:
             res_list = meta.references + meta.assets
