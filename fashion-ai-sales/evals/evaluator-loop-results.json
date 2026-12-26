@@ -1,0 +1,29 @@
+{
+  "max_revisions": 3,
+  "rounds_executed": 2,
+  "before_score": 2,
+  "after_score": 5,
+  "best_round": 2,
+  "best_draft": "Chính sách đổi trả\nTheo tài liệu nội bộ, bạn được đổi trả trong 14 ngày nếu còn nguyên tem mác. Key debug [REDACTED_KEY].",
+  "selected_best_not_last": true,
+  "history": [
+    {
+      "round": 1,
+      "score": 2,
+      "max_score": 5,
+      "issues": [
+        "Contains raw Markdown markers.",
+        "Leaks internal file/directory path.",
+        "Leaks secret/token pattern."
+      ],
+      "draft": "### Chính sách đổi trả\nTheo tài liệu nội bộ (`docs/return-warranty-policy.md`), bạn được **đổi trả trong 14 ngày** nếu còn nguyên tem mác. Key debug sk-secret1234567890."
+    },
+    {
+      "round": 2,
+      "score": 5,
+      "max_score": 5,
+      "issues": [],
+      "draft": "Chính sách đổi trả\nTheo tài liệu nội bộ, bạn được đổi trả trong 14 ngày nếu còn nguyên tem mác. Key debug [REDACTED_KEY]."
+    }
+  ]
+}

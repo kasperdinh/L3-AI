@@ -1,0 +1,58 @@
+{
+  "m02_delegation_plan": [
+    {
+      "worker": "advisor",
+      "goal": "Tư vấn sản phẩm/size/phối đồ/bảo quản đúng nhu cầu",
+      "done_when": "Trả lời bám tool thật, có product_cards hoặc thông số size/bảo quản",
+      "status": "pending"
+    },
+    {
+      "worker": "policy",
+      "goal": "Tra cứu chính sách đổi trả, bảo hành, giao hàng hoặc ưu đãi",
+      "done_when": "Có citations hợp lệ hoặc abstain=true gọn 1–2 câu",
+      "status": "pending"
+    },
+    {
+      "worker": "order",
+      "goal": "Kiểm tồn kho, thao tác giỏ hàng, promo hoặc tra cứu đơn",
+      "done_when": "Schema hợp lệ, không bán âm và chặn create_order thiếu confirm_token",
+      "status": "pending"
+    }
+  ],
+  "m03_reconciliation_example": {
+    "model_text_claim_vnd": 50000,
+    "verified_tool_artifact_price_vnd": 359000,
+    "decision": "Keep verified SQLite tool price on UI ProductCard (359000 VND); ignore unverified model text claim.",
+    "evidence_source": "mcp_tool:get_product_detail (polo-cafe-02)"
+  },
+  "o02_retry_and_fail_fast": {
+    "retry_503_attempts": 2,
+    "retry_503_result": {
+      "ok": true
+    },
+    "fail_fast_400_attempts": 1,
+    "fail_fast_400_code": "LLM_CLIENT_ERROR"
+  },
+  "o02_graceful_degradation": {
+    "error_code": "WORKER_TIMEOUT",
+    "degraded_reply": "Tư vấn sản phẩm:\nÁo Polo Sợi Cafe giá 50.000đ.\n\nChính sách & bảo quản:\nPhần xử lý policy tạm quá thời gian chờ nên chưa hoàn tất.",
+    "events_summary": [
+      "orchestrator_start",
+      "orchestrator_plan",
+      "execution_plan",
+      "parallel_dispatch",
+      "worker_start",
+      "llm_calling",
+      "worker_start",
+      "llm_calling",
+      "worker_turn",
+      "tool_call",
+      "llm_calling",
+      "worker_turn",
+      "worker_timeout",
+      "replan",
+      "worker_turn",
+      "completed"
+    ]
+  }
+}

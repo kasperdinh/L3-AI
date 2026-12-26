@@ -1,0 +1,116 @@
+{
+  "mode": "offline_prompt_and_tool_surface_comparison",
+  "orchestrator_prompt_tokens_est": 1314,
+  "single_agent_tools_total": 11,
+  "avg_single_agent_prompt_tokens_est": 3022.0,
+  "avg_multi_agent_total_prompt_tokens_est": 1602.4,
+  "avg_token_savings_pct": 47.0,
+  "routing_accuracy": 1.0,
+  "write_tool_isolated_to_order_only": true,
+  "note": "Measures system-prompt token footprint, least-privilege tool exposure, and fast/balanced tier offload. On single-intent queries (60% of set), multi-agent sends fewer prompt tokens than the combined single-agent; on 3-worker mixed queries, multi-agent uses extra tokens across isolated contexts while isolating write tools to order.",
+  "details": [
+    {
+      "id": "ms-01",
+      "expected_workers": [
+        "advisor"
+      ],
+      "routed_workers": [
+        "advisor"
+      ],
+      "routing_exact": true,
+      "single_agent_prompt_tokens_est": 3022,
+      "single_agent_tools_exposed": 11,
+      "multi_agent_total_prompt_tokens_est": 1097,
+      "multi_agent_max_tools_per_worker": 6,
+      "multi_agent_tiers": [
+        "balanced"
+      ],
+      "balanced_tier_avoided": false,
+      "token_delta_vs_single": -1925
+    },
+    {
+      "id": "ms-02",
+      "expected_workers": [
+        "policy"
+      ],
+      "routed_workers": [
+        "policy"
+      ],
+      "routing_exact": true,
+      "single_agent_prompt_tokens_est": 3022,
+      "single_agent_tools_exposed": 11,
+      "multi_agent_total_prompt_tokens_est": 873,
+      "multi_agent_max_tools_per_worker": 2,
+      "multi_agent_tiers": [
+        "fast"
+      ],
+      "balanced_tier_avoided": true,
+      "token_delta_vs_single": -2149
+    },
+    {
+      "id": "ms-03",
+      "expected_workers": [
+        "order"
+      ],
+      "routed_workers": [
+        "order"
+      ],
+      "routing_exact": true,
+      "single_agent_prompt_tokens_est": 3022,
+      "single_agent_tools_exposed": 11,
+      "multi_agent_total_prompt_tokens_est": 1051,
+      "multi_agent_max_tools_per_worker": 8,
+      "multi_agent_tiers": [
+        "fast"
+      ],
+      "balanced_tier_avoided": true,
+      "token_delta_vs_single": -1971
+    },
+    {
+      "id": "ms-04",
+      "expected_workers": [
+        "advisor",
+        "policy"
+      ],
+      "routed_workers": [
+        "advisor",
+        "policy"
+      ],
+      "routing_exact": true,
+      "single_agent_prompt_tokens_est": 3022,
+      "single_agent_tools_exposed": 11,
+      "multi_agent_total_prompt_tokens_est": 1970,
+      "multi_agent_max_tools_per_worker": 6,
+      "multi_agent_tiers": [
+        "balanced",
+        "fast"
+      ],
+      "balanced_tier_avoided": true,
+      "token_delta_vs_single": -1052
+    },
+    {
+      "id": "ms-05",
+      "expected_workers": [
+        "advisor",
+        "policy",
+        "order"
+      ],
+      "routed_workers": [
+        "advisor",
+        "policy",
+        "order"
+      ],
+      "routing_exact": true,
+      "single_agent_prompt_tokens_est": 3022,
+      "single_agent_tools_exposed": 11,
+      "multi_agent_total_prompt_tokens_est": 3021,
+      "multi_agent_max_tools_per_worker": 8,
+      "multi_agent_tiers": [
+        "balanced",
+        "fast"
+      ],
+      "balanced_tier_avoided": true,
+      "token_delta_vs_single": -1
+    }
+  ]
+}
