@@ -1,0 +1,76 @@
+{
+  "t01_valid_call": {
+    "tool": "check_sku_stock",
+    "args": {
+      "sku_id": "polo-cafe-02-XL-BGE"
+    },
+    "is_error": false,
+    "result": {
+      "sku_id": "polo-cafe-02-XL-BGE",
+      "product_id": "polo-cafe-02",
+      "size": "XL",
+      "color": "Be",
+      "stock": 6,
+      "product_name": "Áo Polo Sợi Cafe Khử Mùi",
+      "price_vnd": 359000
+    }
+  },
+  "t01_error_call": {
+    "tool": "check_sku_stock",
+    "args": {
+      "sku_id": "FAKE-SKU-999"
+    },
+    "is_error": true,
+    "result": {
+      "error": {
+        "code": "SKU_NOT_FOUND",
+        "message": "Không tìm thấy SKU 'FAKE-SKU-999'."
+      }
+    }
+  },
+  "t01_schema_reject": {
+    "tool": "cart_upsert",
+    "args": {
+      "qty": -3
+    },
+    "valid": false,
+    "message": "Trường 'qty' phải >= 0."
+  },
+  "t02_stdio_roundtrip": {
+    "transport": "stdio",
+    "tools_count": 11,
+    "tools": [
+      "search_catalog",
+      "get_product_detail",
+      "check_sku_stock",
+      "recommend_size",
+      "get_cart",
+      "lookup_order",
+      "get_promos",
+      "cart_upsert",
+      "apply_promo",
+      "prepare_checkout",
+      "create_order"
+    ],
+    "resources": [
+      "sales://promos",
+      "sales://size-guide"
+    ],
+    "read_promos_ok": true
+  },
+  "t03_deny_create_order": {
+    "decision": "deny",
+    "code": "CONFIRM_REQUIRED",
+    "reason": "Không được tự động tạo đơn hàng trong chat. Vui lòng để người dùng bấm nút 'Xác nhận thanh toán'."
+  },
+  "t03_deny_wrong_role": {
+    "decision": "deny",
+    "code": "TOOL_NOT_ALLOWED",
+    "reason": "Agent hiện tại không có quyền gọi 'cart_upsert'."
+  },
+  "t03_scrubbed_trace": {
+    "tool": "create_order",
+    "api_key": "[REDACTED]",
+    "code": "CONFIRM_REQUIRED"
+  }
+}
