@@ -12,10 +12,10 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export function sendChat(sessionId: string, message: string): Promise<ChatResponse> {
+export function sendChat(sessionId: string, message: string, turnstileToken?: string | null): Promise<ChatResponse> {
   return requestJson<ChatResponse>('/api/chat', {
     method: 'POST',
-    body: JSON.stringify({ session_id: sessionId, message }),
+    body: JSON.stringify({ session_id: sessionId, message, turnstile_token: turnstileToken || undefined }),
   });
 }
 
@@ -23,11 +23,12 @@ export async function sendChatStream(
   sessionId: string,
   message: string,
   onStep: (event: TraceStepEvent) => void,
+  turnstileToken?: string | null,
 ): Promise<ChatResponse> {
   const res = await fetch('/api/chat/stream', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ session_id: sessionId, message }),
+    body: JSON.stringify({ session_id: sessionId, message, turnstile_token: turnstileToken || undefined }),
   });
 
   if (!res.ok || !res.body) {

@@ -26,6 +26,8 @@ services:
     build:
       context: .
       dockerfile: fashion-ai-sales/apps/frontend/Dockerfile
+      args:
+        VITE_TURNSTILE_SITE_KEY: "${VITE_TURNSTILE_SITE_KEY:-}"
     container_name: fashion-ai-web
     restart: unless-stopped
     depends_on:

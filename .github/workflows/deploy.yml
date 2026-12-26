@@ -33,6 +33,8 @@ jobs:
         run: mkdir -p /opt/fashion-ai-sales/data
 
       - name: Build and start containers
+        env:
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
         run: docker compose up -d --build --remove-orphans
 
       - name: Wait for local fashion-web health

@@ -1,7 +1,8 @@
-import { FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { FormEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchTrace, formatVnd, sendAction, sendChatStream } from './api';
 import { LiveTracePanel } from './components/LiveTracePanel';
 import { ProductCardView } from './components/ProductCardView';
+import { TurnstileWidget, isTurnstileSiteKeySet } from './components/TurnstileWidget';
 import type {
   ActionType,
   CartSummary,
@@ -120,6 +121,9 @@ export default function App() {
 
   const [liveEvents, setLiveEvents] = useState<TraceStepEvent[]>([]);
   const [activeTrace, setActiveTrace] = useState<TraceDetail | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
+  const handleTurnstileToken = useCallback((t: string | null) => setTurnstileToken(t), []);
 
   useEffect(() => {
     if (!loading) return;
@@ -199,9 +203,15 @@ export default function App() {
     setActiveTrace(null);
     setLoading(true);
     try {
-      const resp = await sendChatStream(sessionId, content, (ev) => {
-        setLiveEvents((prev) => [...prev, ev]);
-      });
+      const resp = await sendChatStream(
+        sessionId,
+        content,
+        (ev) => {
+          setLiveEvents((prev) => [...prev, ev]);
+        },
+        turnstileToken,
+      );
+      if (isTurnstileSiteKeySet) setTurnstileReset((n) => n + 1);
       await appendAssistantResponse(resp);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -420,6 +430,7 @@ export default function App() {
               </button>
             </div>
           </form>
+          <TurnstileWidget onToken={handleTurnstileToken} resetSignal={turnstileReset} />
         </div>
       </section>
 
