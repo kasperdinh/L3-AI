@@ -1,0 +1,35 @@
+services:
+  fashion-api:
+    build:
+      context: .
+      dockerfile: fashion-ai-sales/apps/backend/Dockerfile
+    container_name: fashion-ai-api
+    restart: unless-stopped
+    env_file:
+      - ./fashion-ai-sales/.env
+    environment:
+      SALES_DB_PATH: /app/apps/backend/data/sales.db
+    volumes:
+      - /opt/fashion-ai-sales/data:/app/apps/backend/data
+    expose:
+      - "8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  fashion-web:
+    build:
+      context: .
+      dockerfile: fashion-ai-sales/apps/frontend/Dockerfile
+    container_name: fashion-ai-web
+    restart: unless-stopped
+    depends_on:
+      fashion-api:
+        condition: service_healthy
+    ports:
+      - "${WEB_BIND_HOST:-127.0.0.1}:${WEB_PORT:-8089}:80"

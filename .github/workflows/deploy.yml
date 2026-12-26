@@ -1,0 +1,58 @@
+name: Deploy Fashion AI Sales to Homelab (solbase-lan)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: fashion-ai-prod-deploy
+  cancel-in-progress: false
+
+jobs:
+  ci-gate:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci-gate
+    runs-on: [self-hosted, linux, x64, homelab]
+    environment: production
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync production env file
+        run: |
+          if [ ! -f /opt/fashion-ai-sales/.env ]; then
+            echo "ERROR: Missing /opt/fashion-ai-sales/.env on host!" >&2
+            exit 1
+          fi
+          cp /opt/fashion-ai-sales/.env fashion-ai-sales/.env
+
+      - name: Ensure persistent data directory exists
+        run: mkdir -p /opt/fashion-ai-sales/data
+
+      - name: Build and start containers
+        run: docker compose up -d --build --remove-orphans
+
+      - name: Wait for local fashion-web health
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8089/api/health >/dev/null; then
+              echo "Local healthcheck OK"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "ERROR: Local healthcheck failed" >&2
+          docker compose logs --tail=50
+          exit 1
+
+      - name: Smoke test public Cloudflare Tunnel URL
+        if: ${{ vars.PUBLIC_BASE_URL != '' }}
+        run: |
+          BASE="${{ vars.PUBLIC_BASE_URL }}"
+          BASE="${BASE%/}"
+          curl -fsS "${BASE}/api/health" | grep -q '"status":"ok"'
+          curl -fsS "${BASE}/api/meta" | grep -q '"version"'
+          echo "Public smoke test OK: ${BASE}"
