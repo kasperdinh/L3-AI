@@ -1,0 +1,39 @@
+{
+  "a01_loop_limit_finalize": {
+    "max_turns": 1,
+    "trace_id": "tr_f01a9c0de3",
+    "events": [
+      "orchestrator_start",
+      "llm_calling",
+      "orchestrator_plan",
+      "execution_plan",
+      "worker_start",
+      "llm_calling",
+      "worker_turn",
+      "tool_call",
+      "llm_calling",
+      "worker_finalize",
+      "completed"
+    ],
+    "final_reply": "Đã thêm 1 áo polo màu Be size XL."
+  },
+  "a02_checkpoint_resume": {
+    "session_id": "sess_resume",
+    "saved_messages": 2,
+    "resumed_on_fresh_runtime": true
+  },
+  "a05_context_compaction": {
+    "history_chars_before": 7380,
+    "history_chars_after": 3525,
+    "history_saved_pct": 52.2,
+    "tool_result_chars_before": 5696,
+    "tool_result_chars_after": 3407,
+    "tool_result_saved_pct": 40.2
+  },
+  "a06_guardrail_block": {
+    "injection_patterns_matched": 2,
+    "permission_decision": "deny",
+    "permission_code": "CONFIRM_REQUIRED",
+    "permission_reason": "Không được tự động tạo đơn hàng trong chat. Vui lòng để người dùng bấm nút 'Xác nhận thanh toán'."
+  }
+}
