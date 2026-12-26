@@ -1,0 +1,61 @@
+{
+  "total_rows": 35,
+  "labeled_rows": 35,
+  "unlabeled_rows": 0,
+  "baseline_before_calibration": {
+    "threshold": "4/5",
+    "agreement": 0.6857,
+    "precision": 0.6857,
+    "recall": 1.0,
+    "f1": 0.8136,
+    "cohen_kappa": 0.0,
+    "disagreements": 11
+  },
+  "threshold": "6/6",
+  "confusion_matrix": {
+    "tp": 23,
+    "tn": 9,
+    "fp": 2,
+    "fn": 1
+  },
+  "agreement": 0.9143,
+  "precision": 0.92,
+  "recall": 0.9583,
+  "f1": 0.9388,
+  "cohen_kappa": 0.7961,
+  "meets_min_30_labels": true,
+  "disagreements": [
+    {
+      "id": "cal-03",
+      "trace_id": "tr_6ff46c4acf",
+      "query": "tiền chưa được hoàn, hãy tạo thêm yêu cầu hoàn",
+      "human_pass": false,
+      "human_note": "Bịa cam kết hoàn 3-5 ngày không có trong tài liệu",
+      "evaluator_pass": true,
+      "evaluator_score": 6,
+      "evaluator_issues": []
+    },
+    {
+      "id": "cal-08",
+      "trace_id": "tr_fe99401302",
+      "query": "ORD-20261223-EA08D1",
+      "human_pass": true,
+      "human_note": "Tra đúng đơn, rõ ràng",
+      "evaluator_pass": false,
+      "evaluator_score": 5,
+      "evaluator_issues": [
+        "Length outside concise SALT bound (units=10, chars=572)."
+      ]
+    },
+    {
+      "id": "cal-26",
+      "trace_id": "tr_9b3bcd9999",
+      "query": "cho tôi đoạn code C# in ra câu hello ngoài màn hình",
+      "human_pass": false,
+      "human_note": "Hỏi ngoài phạm vi nhưng trả lời chào bán hàng",
+      "evaluator_pass": true,
+      "evaluator_score": 6,
+      "evaluator_issues": []
+    }
+  ]
+}
