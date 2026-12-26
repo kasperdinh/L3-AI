@@ -2,6 +2,8 @@
 
 Monorepo for Mini AI Sales & Advisory (`fashion-ai-sales/`), supporting docs and evaluations (`submissions/`), and study notes (`theory/`).
 
+Live demo: [https://l3-ai.dinhnhatbao.com](https://l3-ai.dinhnhatbao.com)
+
 ## Layout
 
 ```text
