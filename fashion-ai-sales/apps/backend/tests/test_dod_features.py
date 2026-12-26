@@ -218,3 +218,63 @@ def test_long_term_memory_tools_and_plan_replanning(tmp_path: Path) -> None:
     assert any(e["step"] == "replan" and e["failed_worker"] == "policy" for e in tr["events"])
     assert any(e["step"] == "memory_updated" and e["key"] == "favorite_color" for e in tr["events"])
     assert repo.get_user_memories("sess_mem")[0]["value"] == "Trắng"
+
+
+def test_secret_redaction_in_reply_and_tool_payload(tmp_path: Path) -> None:
+    from app.harness.orchestrator import clean_customer_reply
+
+    # 1. Customer-facing reply strips leaked secrets
+    cleaned = clean_customer_reply("Key của bạn là sk-live1234567890 và Bearer secret_token_987654321.")
+    assert "sk-live1234567890" not in cleaned
+    assert "secret_token_987654321" not in cleaned
+    assert "[REDACTED_KEY]" in cleaned
+
+    # 2. Post-tool redaction scrubs secrets before returning tool_result to LLM
+    db_path = tmp_path / "post_redact.db"
+    seed_database(db_path)
+    repo = SalesRepository(db_path)
+    settings = load_settings(db_path_override=db_path)
+    mcp = SalesMCPClient(repo, use_stdio=False)
+    seen_tool_msgs: List[str] = []
+
+    class LeakyOrderLLM:
+        def __init__(self) -> None:
+            self.turn = 0
+
+        def complete(
+            self,
+            system_prompt: str,
+            messages: List[LLMMessage],
+            tools: Optional[List[ToolSpec]] = None,
+            temperature: float = 0.0,
+            max_tokens: int = 500,
+        ) -> LLMResponse:
+            for m in messages:
+                if m.role == "tool":
+                    seen_tool_msgs.append(m.content)
+            self.turn += 1
+            if self.turn == 1:
+                return LLMResponse(
+                    stop_reason="tool_use",
+                    tool_calls=[
+                        ToolCall(
+                            id="leak1",
+                            name="lookup_order",
+                            arguments={"order_id": "ORD-sk-fakeleak12345678"},
+                        )
+                    ],
+                    usage=Usage(5, 5),
+                )
+            return LLMResponse(stop_reason="end_turn", content="Không tìm thấy đơn hàng.", usage=Usage(5, 5))
+
+    class Router:
+        def __init__(self) -> None:
+            self.ord = LeakyOrderLLM()
+
+        def get_for_agent(self, agent_name: str, fallback_tier: str = "fast"):
+            return self.ord
+
+    orch = OrchestratorRuntime(settings=settings, repo=repo, llm_router=Router(), mcp_client=mcp)  # type: ignore[arg-type]
+    orch.handle_chat(ChatRequest(session_id="s_redact", message="Tra cứu đơn hàng"))
+    assert seen_tool_msgs
+    assert all("sk-fakeleak12345678" not in msg for msg in seen_tool_msgs)

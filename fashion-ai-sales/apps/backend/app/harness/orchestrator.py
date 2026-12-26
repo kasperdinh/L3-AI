@@ -79,10 +79,6 @@ ROUTE_REASONING_PROFILE: Dict[str, Dict[str, Any]] = {
     "advisor": {"effort": "medium", "temperature": 0.2, "max_tokens": 1200, "use_tagged_reasoning": False},
 }
 
-WORKER_TEMPERATURES: Dict[str, float] = {
-    name: float(cfg["temperature"]) for name, cfg in ROUTE_REASONING_PROFILE.items() if name != "orchestrator"
-}
-
 _THINKING_RE = re.compile(r"<thinking>(.*?)</thinking>", flags=re.DOTALL | re.IGNORECASE)
 _ANSWER_RE = re.compile(r"<answer>(.*?)</answer>", flags=re.DOTALL | re.IGNORECASE)
 
@@ -177,8 +173,8 @@ def _make_action(action_type: str, label: str, payload: Dict[str, Any]) -> UIAct
 
 
 def clean_customer_reply(text: str) -> str:
-    """Strip raw markdown syntax and accidental internal file/folder paths from customer-facing text."""
-    out = text
+    """Strip secrets, raw markdown syntax, and accidental internal file/folder paths from customer-facing text."""
+    out = str(redact_secrets(text))
     # Remove parenthetical file/folder citations like "(docs/return-warranty-policy.md)" or "(`docs/`)"
     out = re.sub(r"\s*\(\s*`?(?:docs|agents|skills|mcp_server|apps)/[^)\n]*`?\s*\)", "", out)
     # Remove inline backticks containing internal paths
@@ -313,7 +309,6 @@ class OrchestratorRuntime:
         self._session_products: Dict[str, List[Dict[str, Any]]] = {}
         self._idempotency_cache: Dict[str, Tuple[Dict[str, Any], bool]] = {}
         self._idempotency_lock = threading.Lock()
-        self._user_memory: Dict[str, Dict[str, Dict[str, str]]] = {}
 
         mcp_tools = self.mcp.list_tools()
         self._tool_specs: Dict[str, ToolSpec] = {t.name: t for t in mcp_tools}
@@ -785,7 +780,7 @@ class OrchestratorRuntime:
                             role="tool",
                             tool_call_id=tc.id,
                             tool_name=tc.name,
-                            content=json.dumps(llm_payload_data, ensure_ascii=False),
+                            content=json.dumps(redact_secrets(llm_payload_data), ensure_ascii=False),
                         )
                     )
                 if repeat_error_count >= 2:

@@ -20,10 +20,10 @@ npm-debug.log*
 !.env.example
 
 # Local SQLite database
-apps/backend/data/*.db
-apps/backend/data/*.db-journal
-apps/backend/data/*.db-wal
-apps/backend/data/*.db-shm
+fashion-ai-sales/apps/backend/data/*.db
+fashion-ai-sales/apps/backend/data/*.db-journal
+fashion-ai-sales/apps/backend/data/*.db-wal
+fashion-ai-sales/apps/backend/data/*.db-shm
 
 # Logs
 *.log

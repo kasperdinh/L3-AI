@@ -7,7 +7,7 @@ Monorepo for Mini AI Sales & Advisory (`fashion-ai-sales/`), supporting docs and
 ```text
 L3-AI/
 ├── fashion-ai-sales/   # FastAPI backend, React frontend, multi-agent harness, MCP server, RAG, evals
-├── submissions/        # Design docs, evaluation outputs, and checkpoint submissions (kept outside docs/)
+├── submissions/        # Design docs, evaluation outputs, and checkpoint submissions
 └── theory/             # Prompt engineering notes
 ```
 
