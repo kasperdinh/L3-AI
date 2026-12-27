@@ -1,4 +1,4 @@
-name: Deploy Fashion AI Sales to Homelab (solbase-lan)
+name: Deploy Fashion AI Sales to Hosting
 
 on:
   push:

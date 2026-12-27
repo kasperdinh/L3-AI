@@ -4,7 +4,7 @@
 - **Sản phẩm:** Mini AI Sales & Advisory (`fashion-ai-sales`)
 - **Owner:** `BaoDN7` (`GET /api/meta` -> `"owner": "BaoDN7"`)
 - **Live URL:** `https://l3-ai.dinhnhatbao.com`
-- **Hạ tầng:** `solbase-lan` (`/opt/fashion-ai-sales`), Docker Compose, Cloudflare Tunnel
+- **Hạ tầng:** Linux hosting (`/opt/fashion-ai-sales`), Docker Compose, Cloudflare Tunnel
 - **CI/CD:** `ci.yml` (`pytest -v` và `npm run build`) -> `deploy.yml` trên self-hosted runner kèm smoke test `/api/health`, `/api/meta`
 
 ## 2. Ghim phiên bản
@@ -35,10 +35,10 @@
 ## 6. Kill Switch
 Dùng khi gateway lỗi liên tục hoặc phản hồi suy giảm:
 ```bash
-ssh solbase-lan
+ssh <hosting-server>
 sed -i 's/^AGENT_KILL_SWITCH=.*/AGENT_KILL_SWITCH=true/' /opt/fashion-ai-sales/.env
-cp /opt/fashion-ai-sales/.env /home/kasperdinh/actions-runner-l3-ai/_work/L3-AI/L3-AI/fashion-ai-sales/.env
-cd /home/kasperdinh/actions-runner-l3-ai/_work/L3-AI/L3-AI && docker compose up -d --no-build fashion-api && docker compose restart fashion-web
+cp /opt/fashion-ai-sales/.env <deploy-workdir>/fashion-ai-sales/.env
+cd <deploy-workdir> && docker compose up -d --no-build fashion-api && docker compose restart fashion-web
 ```
 Chat trả `SERVICE_PAUSED`; danh mục và giỏ hàng vẫn hoạt động.
 

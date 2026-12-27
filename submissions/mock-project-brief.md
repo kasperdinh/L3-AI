@@ -2,7 +2,7 @@
 
 - **Owner:** Đinh Nhật Bảo (`BaoDN7`) | **Mentor:** Đặng Quốc Nghi
 - **Repo:** `https://github.com/kasperdinh/L3-AI` (`fashion-ai-sales/`)
-- **Live:** `https://l3-ai.dinhnhatbao.com` (Docker Compose trên `solbase-lan`, CI/CD qua `ci.yml` và `deploy.yml`)
+- **Live:** `https://l3-ai.dinhnhatbao.com` (Docker Compose trên hosting, CI/CD qua `ci.yml` và `deploy.yml`)
 
 ## 1. Người dùng và bài toán
 - **Người dùng:** khách mua quần áo trực tuyến và người học AI Engineering cần dự án gọn để áp dụng `G1–G9`.
