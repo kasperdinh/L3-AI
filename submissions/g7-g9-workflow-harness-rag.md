@@ -13,24 +13,7 @@
 
 ## 2. G8 · Harness (`H01–H02`, `AG 18`)
 
-- **Định nghĩa:** Harness là lớp runtime bao quanh model để quản lý context, tool execution, quyền, hooks, retry, logging, và eval — model chỉ *đề xuất*, harness mới là nơi *thực thi và cưỡng chế luật*.
-- **Phân tách Model vs Harness:**
-  - *Model đề xuất:* ý định/worker (`OrchestratorPlan`), `tool_use`, nội dung câu trả lời.
-  - *Harness thực thi:* `loader.py` (3-tier skill & versioned templates), `hooks.py` (injection + `session_id` + `redact_secrets`), `schema_validator.py`, `permissions.py`, `mcp_client.py`, `orchestrator.py` (timeouts, budgets, `worker_finalize`, trace).
-- **Cách skill chạy trong harness (`H02`):**
-  1. *Discovery (Tier 1):* `render_skill_catalog()` đưa `name`, `description`, danh sách tài nguyên vào `<available_skills>`.
-  2. *Selection & Loading (Tier 2):* model gọi `load_skill` (hoặc user gõ `/skill`) → emit `skill_invoked`.
-  3. *Resource read (Tier 3):* gọi `read_skill_resource` (khóa trong `references/` & `assets/`) → emit `skill_resource_read`.
-  - Khi skill chạy sai, lần theo 3 mốc log: có trong `<available_skills>` không → có `skill_invoked` không → có `skill_resource_read` không.
-- **So sánh tự viết vs framework sẵn (`AG 18`):**
-
-| Tiêu chí | Harness tự viết (hiện tại) | Framework (LangGraph / Claude Agent SDK) |
-| --- | --- | --- |
-| Persistence / Checkpointing | SQLite `session_states` + `traces` (đơn giản, đủ local) | Graph state checkpoint mạnh hơn, hỗ trợ time-travel |
-| Approvals (HITL) | `PermissionGate` + `confirm_token` UI rõ ràng | Có interrupt/resume tích hợp sẵn |
-| Tracing | SSE `LiveTracePanel` + SQLite JSON (không tốn infra) | Tích hợp sâu LangSmith / OTel |
-| Sandbox / Complexity | Ít dependency, tương thích Python 3.9, dễ hiểu toàn bộ | Thêm abstraction & yêu cầu Python 3.10+ |
-| **Lý do chọn** | Hợp bài toán học G1–G9 và phạm vi nhỏ, minh bạch từng dòng code | Chuyển sang khi cần multi-user distributed workflows quy mô lớn |
+Xem tài liệu đầy đủ (sơ đồ 8 thành phần, Concept/Definition/Apply when/Case study, bảng `AG 18` đủ 4 trục Persistence/Approvals/Tracing/Sandbox) tại `submissions/g8-harness.md` và log chạy thật tại `submissions/h01-h02-harness-logs.json` (tạo bởi `fashion-ai-sales/evals/harness_eval.py`).
 
 ## 3. G9 · RAG (`R01–R02`, `PE 14`, `PE 15`, `AG 17`)
 

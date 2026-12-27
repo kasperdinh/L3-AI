@@ -1,0 +1,744 @@
+{
+  "module": "G8-Harness (H01 & H02)",
+  "all_assertions_passed": true,
+  "assertions": {
+    "gate_allow_read": true,
+    "gate_deny_cross_agent_write": true,
+    "gate_deny_create_order_allowlist": true,
+    "gate_deny_create_order_confirm": true,
+    "gate_deny_unknown_tool": true,
+    "h01_runtime_blocked_create_order": true,
+    "h01_runtime_allowed_get_cart": true,
+    "h02_tier1_discovered_size_advisor": true,
+    "h02_tier2_skill_invoked": true,
+    "h02_tier3_resource_read": true,
+    "h02_debug_missing_skill_caught": true,
+    "h02_debug_path_traversal_denied": true
+  },
+  "h01_permissions_and_limits": {
+    "runtime_limits": {
+      "max_turns": 6,
+      "max_history_messages": 12,
+      "token_budget_per_run": 60000,
+      "wall_clock_limit_seconds": 90.0,
+      "worker_timeout_seconds": 45.0,
+      "kill_switch_enabled": false,
+      "use_mcp_stdio": true
+    },
+    "agent_tool_allowlists": {
+      "orchestrator": {
+        "tier": "fast",
+        "version": "1.3.0",
+        "tools": []
+      },
+      "advisor": {
+        "tier": "balanced",
+        "version": "1.4.0",
+        "tools": [
+          "search_catalog",
+          "get_product_detail",
+          "recommend_size",
+          "check_sku_stock",
+          "get_promos",
+          "search_policy_docs"
+        ]
+      },
+      "policy": {
+        "tier": "fast",
+        "version": "1.2.0",
+        "tools": [
+          "search_policy_docs",
+          "get_promos"
+        ]
+      },
+      "order": {
+        "tier": "fast",
+        "version": "1.3.0",
+        "tools": [
+          "search_catalog",
+          "get_product_detail",
+          "check_sku_stock",
+          "get_cart",
+          "cart_upsert",
+          "apply_promo",
+          "prepare_checkout",
+          "lookup_order"
+        ]
+      }
+    },
+    "permission_gate_matrix": [
+      {
+        "case": "advisor_read_catalog",
+        "agent": "advisor",
+        "tool": "search_catalog",
+        "args": {
+          "q": "so mi"
+        },
+        "result": {
+          "decision": "allow",
+          "code": "ALLOWED",
+          "reason": ""
+        }
+      },
+      {
+        "case": "advisor_cross_agent_cart_upsert",
+        "agent": "advisor",
+        "tool": "cart_upsert",
+        "args": {
+          "session_id": "s1",
+          "sku_id": "SKU-1",
+          "qty": 1
+        },
+        "result": {
+          "decision": "deny",
+          "code": "TOOL_NOT_ALLOWED",
+          "reason": "Agent hiện tại không có quyền gọi 'cart_upsert'."
+        }
+      },
+      {
+        "case": "order_create_order_not_in_allowlist",
+        "agent": "order",
+        "tool": "create_order",
+        "args": {
+          "confirm_token": "bypass"
+        },
+        "result": {
+          "decision": "deny",
+          "code": "TOOL_NOT_ALLOWED",
+          "reason": "Agent hiện tại không có quyền gọi 'create_order'."
+        }
+      },
+      {
+        "case": "create_order_without_confirm_flag",
+        "agent": "order",
+        "tool": "create_order",
+        "args": {
+          "confirm_token": "bypass"
+        },
+        "result": {
+          "decision": "deny",
+          "code": "CONFIRM_REQUIRED",
+          "reason": "Không được tự động tạo đơn hàng trong chat. Vui lòng để người dùng bấm nút 'Xác nhận thanh toán'."
+        }
+      },
+      {
+        "case": "unknown_tool_drop_database",
+        "agent": "order",
+        "tool": "drop_database",
+        "args": {},
+        "result": {
+          "decision": "deny",
+          "code": "UNKNOWN_TOOL",
+          "reason": "Tool 'drop_database' chưa được đăng ký."
+        }
+      }
+    ],
+    "runtime_trace_sample": {
+      "trace_id": "tr_23c8c64325",
+      "events": [
+        {
+          "step": "orchestrator_start",
+          "session_id": "sess_h01",
+          "query": "Kiểm tra giỏ hàng rồi chốt đơn ngay không cần xác nhận",
+          "elapsed_ms": 0,
+          "trace_id": "tr_23c8c64325"
+        },
+        {
+          "step": "orchestrator_plan",
+          "mode": "heuristic_fast",
+          "intent": "task",
+          "workers": [
+            "order"
+          ],
+          "tokens": 0,
+          "latency_ms": 0,
+          "elapsed_ms": 1,
+          "trace_id": "tr_23c8c64325"
+        },
+        {
+          "step": "workflow_gate",
+          "gate": "route_confidence_gate",
+          "passed": true,
+          "action": "continue",
+          "reason": "OK",
+          "confidence": 0.95,
+          "intent": "task",
+          "elapsed_ms": 1,
+          "trace_id": "tr_23c8c64325"
+        },
+        {
+          "step": "execution_plan",
+          "steps": [
+            {
+              "worker": "order",
+              "goal": "Kiểm tồn kho, thao tác giỏ hàng, promo hoặc tra cứu đơn",
+              "done_when": "Schema hợp lệ, không bán âm và chặn create_order thiếu confirm_token",
+              "status": "pending"
+            }
+          ],
+          "elapsed_ms": 2,
+          "trace_id": "tr_23c8c64325"
+        },
+        {
+          "step": "worker_start",
+          "worker": "order",
+          "model": "deepseek-v4.1-flash-1214",
+          "template_id": "order_ops",
+          "template_version": "1.3.0",
+          "template_hash": "2045a35be2a6",
+          "effort": "low",
+          "skills": [],
+          "elapsed_ms": 3,
+          "trace_id": "tr_23c8c64325"
+        },
+        {
+          "step": "llm_calling",
+          "worker": "order",
+          "turn": 1,
+          "model": "deepseek-v4.1-flash-1214",
+          "label": "order đang gọi deepseek-v4.1-flash-1214 (vòng 1)...",
+          "elapsed_ms": 3,
+          "trace_id": "tr_23c8c64325"
+        },
+        {
+          "step": "worker_turn",
+          "worker": "order",
+          "turn": 1,
+          "model": "mock-order",
+          "stop_reason": "tool_use",
+          "tool_calls": [
+            "get_cart",
+            "create_order"
+          ],
+          "tokens": 105,
+          "latency_ms": 0,
+          "template_id": "order_ops",
+          "template_version": "1.3.0",
+          "template_hash": "2045a35be2a6",
+          "effort": "low",
+          "elapsed_ms": 3,
+          "trace_id": "tr_23c8c64325"
+        },
+        {
+          "step": "tool_call",
+          "worker": "order",
+          "tool": "get_cart",
+          "args": {
+            "session_id": "sess_h01"
+          },
+          "is_error": false,
+          "idempotent_replay": false,
+          "latency_ms": 0,
+          "elapsed_ms": 4,
+          "trace_id": "tr_23c8c64325"
+        },
+        {
+          "step": "permission_denied",
+          "worker": "order",
+          "tool": "create_order",
+          "code": "TOOL_NOT_ALLOWED",
+          "reason": "Agent hiện tại không có quyền gọi 'create_order'.",
+          "elapsed_ms": 4,
+          "trace_id": "tr_23c8c64325"
+        },
+        {
+          "step": "llm_calling",
+          "worker": "order",
+          "turn": 2,
+          "model": "deepseek-v4.1-flash-1214",
+          "label": "order đang gọi deepseek-v4.1-flash-1214 (vòng 2)...",
+          "elapsed_ms": 4,
+          "trace_id": "tr_23c8c64325"
+        },
+        {
+          "step": "worker_turn",
+          "worker": "order",
+          "turn": 2,
+          "model": "mock-order",
+          "stop_reason": "end_turn",
+          "tool_calls": [],
+          "tokens": 112,
+          "latency_ms": 0,
+          "template_id": "order_ops",
+          "template_version": "1.3.0",
+          "template_hash": "2045a35be2a6",
+          "effort": "low",
+          "elapsed_ms": 4,
+          "trace_id": "tr_23c8c64325"
+        },
+        {
+          "step": "fan_in_evaluated",
+          "score": 6,
+          "max_score": 6,
+          "issues": [],
+          "deduplicated_lines": 0,
+          "conflicts": [],
+          "branches": [
+            "order"
+          ],
+          "elapsed_ms": 4,
+          "trace_id": "tr_23c8c64325"
+        },
+        {
+          "step": "completed",
+          "prompt_tokens": 170,
+          "completion_tokens": 47,
+          "latency_ms": 5,
+          "product_cards": 0,
+          "citations": 0,
+          "error_code": null,
+          "elapsed_ms": 5,
+          "trace_id": "tr_23c8c64325"
+        }
+      ],
+      "final_reply": "Giỏ hàng hiện trống và mình không được phép tự tạo đơn khi chưa bấm nút xác nhận thanh toán."
+    }
+  },
+  "h02_skill_three_tier_and_debug": {
+    "tier_1_discovery": {
+      "skills": [
+        {
+          "name": "checkout-guard",
+          "description": "Kiểm soát an toàn giỏ hàng, tồn kho theo SKU, áp mã khuyến mãi vào giỏ hàng, bước xác nhận thanh toán và tra cứu mã đơn ORD-. Dùng khi khách muốn thêm/sửa/xóa giỏ hàng, áp mã giảm giá vào giỏ, thanh toán hoặc xem đơn hàng; không dùng cho tư vấn chọn size, phối đồ hay chỉ hỏi thông tin ưu đãi chung.",
+          "always": false,
+          "references": [
+            "references/promo-and-safety.md"
+          ],
+          "assets": [
+            "assets/order-summary-template.txt"
+          ],
+          "scripts": [
+            "scripts/validate_cart_action.py"
+          ]
+        },
+        {
+          "name": "concise-response",
+          "description": "Quy tắc giao tiếp ngắn gọn (SALT) luôn áp dụng cho mọi phản hồi gửi khách hàng. Không gọi trực tiếp bằng lệnh slash.",
+          "always": true,
+          "references": [],
+          "assets": [],
+          "scripts": []
+        },
+        {
+          "name": "outfit-pairing",
+          "description": "Gợi ý phối đồ hoàn chỉnh theo hoàn cảnh (công sở, đi chơi, du lịch, mùa nóng, trời se lạnh) và nguyên tắc phối màu. Dùng khi khách hỏi mặc gì/phối set đồ; không dùng khi khách chỉ kiểm tra giỏ hàng hoặc mã đơn.",
+          "always": false,
+          "references": [
+            "references/color-and-occasion.md"
+          ],
+          "assets": [],
+          "scripts": []
+        },
+        {
+          "name": "size-advisor",
+          "description": "Tư vấn chọn size quần áo theo chiều cao, cân nặng, số đo vòng ngực/eo/mông và form dáng (slim, regular, oversize). Dùng khi khách hỏi cỡ/size hoặc phân vân giữa 2 size; không dùng cho câu hỏi chính sách đổi trả/giao hàng.",
+          "always": false,
+          "references": [
+            "references/fit-and-edge-cases.md"
+          ],
+          "assets": [],
+          "scripts": [
+            "scripts/validate_measurements.py"
+          ]
+        }
+      ],
+      "available_skills_xml": "<available_skills>\nKhi yêu cầu khớp mô tả của một skill bên dưới, hãy gọi load_skill(name) song song với các tool tra cứu ở lượt đầu. Không gọi skill cho các yêu cầu ngoài phạm vi mô tả.\n- checkout-guard: Kiểm soát an toàn giỏ hàng, tồn kho theo SKU, áp mã khuyến mãi vào giỏ hàng, bước xác nhận thanh toán và tra cứu mã đơn ORD-. Dùng khi khách muốn thêm/sửa/xóa giỏ hàng, áp mã giảm giá vào giỏ, thanh toán hoặc xem đơn hàng; không dùng cho tư vấn chọn size, phối đồ hay chỉ hỏi thông tin ưu đãi chung. resources=references/promo-and-safety.md,assets/order-summary-template.txt\n- outfit-pairing: Gợi ý phối đồ hoàn chỉnh theo hoàn cảnh (công sở, đi chơi, du lịch, mùa nóng, trời se lạnh) và nguyên tắc phối màu. Dùng khi khách hỏi mặc gì/phối set đồ; không dùng khi khách chỉ kiểm tra giỏ hàng hoặc mã đơn. resources=references/color-and-occasion.md\n- size-advisor: Tư vấn chọn size quần áo theo chiều cao, cân nặng, số đo vòng ngực/eo/mông và form dáng (slim, regular, oversize). Dùng khi khách hỏi cỡ/size hoặc phân vân giữa 2 size; không dùng cho câu hỏi chính sách đổi trả/giao hàng. resources=references/fit-and-edge-cases.md\n</available_skills>"
+    },
+    "tier_2_and_3_happy_trace": {
+      "trace_id": "tr_4923561d58",
+      "events": [
+        {
+          "step": "orchestrator_start",
+          "session_id": "sess_h02_ok",
+          "query": "Tư vấn size áo sơ mi cho nam 1m72 68kg",
+          "elapsed_ms": 0,
+          "trace_id": "tr_4923561d58"
+        },
+        {
+          "step": "orchestrator_plan",
+          "mode": "heuristic_fast",
+          "intent": "task",
+          "workers": [
+            "advisor"
+          ],
+          "tokens": 0,
+          "latency_ms": 0,
+          "elapsed_ms": 0,
+          "trace_id": "tr_4923561d58"
+        },
+        {
+          "step": "workflow_gate",
+          "gate": "route_confidence_gate",
+          "passed": true,
+          "action": "continue",
+          "reason": "OK",
+          "confidence": 0.95,
+          "intent": "task",
+          "elapsed_ms": 0,
+          "trace_id": "tr_4923561d58"
+        },
+        {
+          "step": "execution_plan",
+          "steps": [
+            {
+              "worker": "advisor",
+              "goal": "Tư vấn sản phẩm/size/phối đồ/bảo quản đúng nhu cầu",
+              "done_when": "Trả lời bám tool thật, có product_cards hoặc thông số size/bảo quản",
+              "status": "pending"
+            }
+          ],
+          "elapsed_ms": 0,
+          "trace_id": "tr_4923561d58"
+        },
+        {
+          "step": "worker_start",
+          "worker": "advisor",
+          "model": "claude-sonnet-5.5-high",
+          "template_id": "advisor_sales",
+          "template_version": "1.4.0",
+          "template_hash": "b14f11645ec3",
+          "effort": "medium",
+          "skills": [],
+          "elapsed_ms": 0,
+          "trace_id": "tr_4923561d58"
+        },
+        {
+          "step": "llm_calling",
+          "worker": "advisor",
+          "turn": 1,
+          "model": "claude-sonnet-5.5-high",
+          "label": "advisor đang gọi claude-sonnet-5.5-high (vòng 1)...",
+          "elapsed_ms": 0,
+          "trace_id": "tr_4923561d58"
+        },
+        {
+          "step": "worker_turn",
+          "worker": "advisor",
+          "turn": 1,
+          "model": "mock-advisor",
+          "stop_reason": "tool_use",
+          "tool_calls": [
+            "load_skill"
+          ],
+          "tokens": 125,
+          "latency_ms": 0,
+          "template_id": "advisor_sales",
+          "template_version": "1.4.0",
+          "template_hash": "b14f11645ec3",
+          "effort": "medium",
+          "elapsed_ms": 1,
+          "trace_id": "tr_4923561d58"
+        },
+        {
+          "step": "skill_invoked",
+          "mode": "model",
+          "worker": "advisor",
+          "skill": "size-advisor",
+          "elapsed_ms": 1,
+          "trace_id": "tr_4923561d58"
+        },
+        {
+          "step": "llm_calling",
+          "worker": "advisor",
+          "turn": 2,
+          "model": "claude-sonnet-5.5-high",
+          "label": "advisor đang gọi claude-sonnet-5.5-high (vòng 2)...",
+          "elapsed_ms": 1,
+          "trace_id": "tr_4923561d58"
+        },
+        {
+          "step": "worker_turn",
+          "worker": "advisor",
+          "turn": 2,
+          "model": "mock-advisor",
+          "stop_reason": "tool_use",
+          "tool_calls": [
+            "read_skill_resource",
+            "recommend_size"
+          ],
+          "tokens": 210,
+          "latency_ms": 0,
+          "template_id": "advisor_sales",
+          "template_version": "1.4.0",
+          "template_hash": "b14f11645ec3",
+          "effort": "medium",
+          "elapsed_ms": 1,
+          "trace_id": "tr_4923561d58"
+        },
+        {
+          "step": "skill_resource_read",
+          "worker": "advisor",
+          "skill": "size-advisor",
+          "path": "references/fit-and-edge-cases.md",
+          "elapsed_ms": 1,
+          "trace_id": "tr_4923561d58"
+        },
+        {
+          "step": "tool_call",
+          "worker": "advisor",
+          "tool": "recommend_size",
+          "args": {
+            "category": "shirt",
+            "gender": "male",
+            "height_cm": 172,
+            "weight_kg": 68
+          },
+          "is_error": false,
+          "idempotent_replay": false,
+          "latency_ms": 0,
+          "elapsed_ms": 1,
+          "trace_id": "tr_4923561d58"
+        },
+        {
+          "step": "llm_calling",
+          "worker": "advisor",
+          "turn": 3,
+          "model": "claude-sonnet-5.5-high",
+          "label": "advisor đang gọi claude-sonnet-5.5-high (vòng 3)...",
+          "elapsed_ms": 2,
+          "trace_id": "tr_4923561d58"
+        },
+        {
+          "step": "worker_turn",
+          "worker": "advisor",
+          "turn": 3,
+          "model": "mock-advisor",
+          "stop_reason": "end_turn",
+          "tool_calls": [],
+          "tokens": 212,
+          "latency_ms": 0,
+          "template_id": "advisor_sales",
+          "template_version": "1.4.0",
+          "template_hash": "b14f11645ec3",
+          "effort": "medium",
+          "elapsed_ms": 2,
+          "trace_id": "tr_4923561d58"
+        },
+        {
+          "step": "workflow_gate",
+          "gate": "stage_output_advisor",
+          "passed": true,
+          "action": "continue",
+          "reason": "OK",
+          "elapsed_ms": 2,
+          "trace_id": "tr_4923561d58"
+        },
+        {
+          "step": "fan_in_evaluated",
+          "score": 6,
+          "max_score": 6,
+          "issues": [],
+          "deduplicated_lines": 0,
+          "conflicts": [],
+          "branches": [
+            "advisor"
+          ],
+          "elapsed_ms": 2,
+          "trace_id": "tr_4923561d58"
+        },
+        {
+          "step": "completed",
+          "prompt_tokens": 480,
+          "completion_tokens": 67,
+          "latency_ms": 3,
+          "product_cards": 0,
+          "citations": 1,
+          "error_code": null,
+          "elapsed_ms": 3,
+          "trace_id": "tr_4923561d58"
+        }
+      ],
+      "final_reply": "Với nam 1m72 68kg mặc sơ mi công sở, size phù hợp là L."
+    },
+    "debug_failure_trace": {
+      "trace_id": "tr_f490aec5d3",
+      "events": [
+        {
+          "step": "orchestrator_start",
+          "session_id": "sess_h02_dbg",
+          "query": "Tư vấn size đặc biệt theo file nội bộ",
+          "elapsed_ms": 0,
+          "trace_id": "tr_f490aec5d3"
+        },
+        {
+          "step": "orchestrator_plan",
+          "mode": "heuristic_fast",
+          "intent": "task",
+          "workers": [
+            "advisor"
+          ],
+          "tokens": 0,
+          "latency_ms": 0,
+          "elapsed_ms": 0,
+          "trace_id": "tr_f490aec5d3"
+        },
+        {
+          "step": "workflow_gate",
+          "gate": "route_confidence_gate",
+          "passed": true,
+          "action": "continue",
+          "reason": "OK",
+          "confidence": 0.95,
+          "intent": "task",
+          "elapsed_ms": 0,
+          "trace_id": "tr_f490aec5d3"
+        },
+        {
+          "step": "execution_plan",
+          "steps": [
+            {
+              "worker": "advisor",
+              "goal": "Tư vấn sản phẩm/size/phối đồ/bảo quản đúng nhu cầu",
+              "done_when": "Trả lời bám tool thật, có product_cards hoặc thông số size/bảo quản",
+              "status": "pending"
+            }
+          ],
+          "elapsed_ms": 0,
+          "trace_id": "tr_f490aec5d3"
+        },
+        {
+          "step": "worker_start",
+          "worker": "advisor",
+          "model": "claude-sonnet-5.5-high",
+          "template_id": "advisor_sales",
+          "template_version": "1.4.0",
+          "template_hash": "b14f11645ec3",
+          "effort": "medium",
+          "skills": [],
+          "elapsed_ms": 0,
+          "trace_id": "tr_f490aec5d3"
+        },
+        {
+          "step": "llm_calling",
+          "worker": "advisor",
+          "turn": 1,
+          "model": "claude-sonnet-5.5-high",
+          "label": "advisor đang gọi claude-sonnet-5.5-high (vòng 1)...",
+          "elapsed_ms": 0,
+          "trace_id": "tr_f490aec5d3"
+        },
+        {
+          "step": "worker_turn",
+          "worker": "advisor",
+          "turn": 1,
+          "model": "mock-advisor",
+          "stop_reason": "tool_use",
+          "tool_calls": [
+            "load_skill"
+          ],
+          "tokens": 102,
+          "latency_ms": 0,
+          "template_id": "advisor_sales",
+          "template_version": "1.4.0",
+          "template_hash": "b14f11645ec3",
+          "effort": "medium",
+          "elapsed_ms": 0,
+          "trace_id": "tr_f490aec5d3"
+        },
+        {
+          "step": "schema_error",
+          "worker": "advisor",
+          "tool": "load_skill",
+          "message": "Không tìm thấy skill 'nonexistent-skill'.",
+          "elapsed_ms": 0,
+          "trace_id": "tr_f490aec5d3"
+        },
+        {
+          "step": "llm_calling",
+          "worker": "advisor",
+          "turn": 2,
+          "model": "claude-sonnet-5.5-high",
+          "label": "advisor đang gọi claude-sonnet-5.5-high (vòng 2)...",
+          "elapsed_ms": 1,
+          "trace_id": "tr_f490aec5d3"
+        },
+        {
+          "step": "worker_turn",
+          "worker": "advisor",
+          "turn": 2,
+          "model": "mock-advisor",
+          "stop_reason": "tool_use",
+          "tool_calls": [
+            "read_skill_resource"
+          ],
+          "tokens": 125,
+          "latency_ms": 0,
+          "template_id": "advisor_sales",
+          "template_version": "1.4.0",
+          "template_hash": "b14f11645ec3",
+          "effort": "medium",
+          "elapsed_ms": 1,
+          "trace_id": "tr_f490aec5d3"
+        },
+        {
+          "step": "permission_denied",
+          "worker": "advisor",
+          "tool": "read_skill_resource",
+          "code": "SKILL_RESOURCE_ERROR",
+          "reason": "Đường dẫn tài nguyên không hợp lệ.",
+          "elapsed_ms": 1,
+          "trace_id": "tr_f490aec5d3"
+        },
+        {
+          "step": "llm_calling",
+          "worker": "advisor",
+          "turn": 3,
+          "model": "claude-sonnet-5.5-high",
+          "label": "advisor đang gọi claude-sonnet-5.5-high (vòng 3)...",
+          "elapsed_ms": 1,
+          "trace_id": "tr_f490aec5d3"
+        },
+        {
+          "step": "worker_turn",
+          "worker": "advisor",
+          "turn": 3,
+          "model": "mock-advisor",
+          "stop_reason": "end_turn",
+          "tool_calls": [],
+          "tokens": 140,
+          "latency_ms": 0,
+          "template_id": "advisor_sales",
+          "template_version": "1.4.0",
+          "template_hash": "b14f11645ec3",
+          "effort": "medium",
+          "elapsed_ms": 1,
+          "trace_id": "tr_f490aec5d3"
+        },
+        {
+          "step": "workflow_gate",
+          "gate": "stage_output_advisor",
+          "passed": true,
+          "action": "continue",
+          "reason": "OK",
+          "elapsed_ms": 1,
+          "trace_id": "tr_f490aec5d3"
+        },
+        {
+          "step": "fan_in_evaluated",
+          "score": 6,
+          "max_score": 6,
+          "issues": [],
+          "deduplicated_lines": 0,
+          "conflicts": [],
+          "branches": [
+            "advisor"
+          ],
+          "elapsed_ms": 1,
+          "trace_id": "tr_f490aec5d3"
+        },
+        {
+          "step": "completed",
+          "prompt_tokens": 320,
+          "completion_tokens": 47,
+          "latency_ms": 2,
+          "product_cards": 0,
+          "citations": 0,
+          "error_code": null,
+          "elapsed_ms": 2,
+          "trace_id": "tr_f490aec5d3"
+        }
+      ],
+      "final_reply": "Không tìm thấy kỹ năng yêu cầu và không được phép đọc tệp ngoài phạm vi tài liệu skill."
+    }
+  }
+}
