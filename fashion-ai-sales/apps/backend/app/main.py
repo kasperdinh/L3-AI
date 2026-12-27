@@ -16,7 +16,7 @@ from app.config import load_settings
 from app.db.repository import DomainError, SalesRepository
 from app.harness.orchestrator import OrchestratorRuntime
 from app.harness.runtime import AgentHarness
-from app.models import ActionRequest, ChatRequest, ChatResponse
+from app.models import ActionRequest, ChatRequest, ChatResponse, FeedbackRequest
 from app.rag.retriever import RAGRetriever
 from app.services import SalesService
 from app.turnstile import verify_turnstile_token
@@ -200,11 +200,23 @@ def create_app(
     def meta() -> dict[str, Any]:
         return {
             "version": "0.3.0",
+            "owner": "BaoDN7",
+            "kill_switch_enabled": settings.kill_switch_enabled,
             "mode": "orchestrator" if active_orchestrator is not None else ("single_agent" if active_harness is not None else "foundation"),
             "fast_model": settings.fast.model,
             "fast_provider": settings.fast.provider,
             "balanced_model": settings.balanced.model,
             "balanced_provider": settings.balanced.provider,
+            "pricing_usd_per_1m": {
+                "fast": {
+                    "input": settings.fast.price_per_1m_input_usd,
+                    "output": settings.fast.price_per_1m_output_usd,
+                },
+                "balanced": {
+                    "input": settings.balanced.price_per_1m_input_usd,
+                    "output": settings.balanced.price_per_1m_output_usd,
+                },
+            },
             "agent_tiers": settings.agent_tiers,
             "mcp_stdio": settings.use_mcp_stdio,
             "rag_chunks": len(rag.chunks),
@@ -214,6 +226,23 @@ def create_app(
                 else []
             ),
         }
+
+    @app.post("/api/feedback")
+    def submit_feedback(req: FeedbackRequest) -> dict[str, Any]:
+        try:
+            saved = repo.save_feedback(
+                trace_id=req.trace_id,
+                session_id=req.session_id,
+                rating=req.rating,
+                comment=req.comment,
+            )
+            return {"status": "ok", "feedback": saved}
+        except DomainError as exc:
+            raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message})
+
+    @app.get("/api/ops/metrics")
+    def ops_metrics(days: int = Query(default=30, ge=1, le=365)) -> dict[str, Any]:
+        return repo.get_ops_metrics(pricing=settings.pricing_map(), window_days=days)
 
     @app.post("/api/actions", response_model=ChatResponse)
     def actions(req: ActionRequest) -> ChatResponse:

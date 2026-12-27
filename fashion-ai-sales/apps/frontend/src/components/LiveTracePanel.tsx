@@ -232,6 +232,26 @@ function describeStep(ev: TraceStepEvent): StepMeta {
         tone: 'tone-red',
         title: 'Kill switch đang bật',
       };
+    case 'workflow_gate':
+      return {
+        tag: ev.passed ? 'GATE OK' : 'GATE',
+        tone: ev.passed ? 'tone-green' : 'tone-amber',
+        title: `Gate ${String(ev.gate ?? '')}: ${String(ev.reason ?? '')}`,
+        detail: ev.action ? `action=${String(ev.action)}` : undefined,
+      };
+    case 'workflow_escalated':
+      return {
+        tag: 'ESCALATE',
+        tone: 'tone-red',
+        title: `Chuyển CSKH (${String(ev.reason ?? '')})`,
+      };
+    case 'fan_in_evaluated':
+      return {
+        tag: 'RUBRIC',
+        tone: Number(ev.score ?? 0) >= 5 ? 'tone-green' : 'tone-amber',
+        title: `Chấm gộp: ${String(ev.score ?? 0)}/${String(ev.max_score ?? 6)}`,
+        detail: `lọc trùng=${String(ev.deduplicated_lines ?? 0)} · xung đột=${Array.isArray(ev.conflicts) ? ev.conflicts.length : 0}`,
+      };
     case 'completed':
       return {
         tag: 'DONE',

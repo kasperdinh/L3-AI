@@ -222,6 +222,18 @@ class SalesRepository:
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS feedback (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    trace_id TEXT NOT NULL,
+                    session_id TEXT NOT NULL,
+                    rating TEXT NOT NULL CHECK (rating IN ('up', 'down')),
+                    comment TEXT,
+                    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+                )
+                """
+            )
 
     @contextmanager
     def _connect(self, transactional: bool = False) -> Iterator[sqlite3.Connection]:
@@ -930,3 +942,174 @@ class SalesRepository:
                 (scope_id,),
             ).fetchall()
         return [dict(r) for r in rows]
+
+    def save_feedback(
+        self,
+        trace_id: str,
+        session_id: str,
+        rating: str,
+        comment: str | None = None,
+    ) -> dict[str, Any]:
+        """Persist user feedback (up/down + redacted optional comment) linked to a trace_id (W03)."""
+        clean_rating = rating.strip().lower()
+        if clean_rating not in ("up", "down"):
+            raise DomainError("INVALID_RATING", "Rating phải là 'up' hoặc 'down'.", 400)
+        from app.harness.hooks import redact_secrets
+
+        clean_comment: str | None = None
+        if comment is not None and comment.strip():
+            clean_comment = str(redact_secrets(comment.strip()[:500]))
+        with self._connect(transactional=True) as conn:
+            cur = conn.execute(
+                "INSERT INTO feedback (trace_id, session_id, rating, comment) VALUES (?, ?, ?, ?)",
+                (trace_id.strip()[:100], session_id.strip()[:100], clean_rating, clean_comment),
+            )
+            row_id = cur.lastrowid
+            row = conn.execute(
+                "SELECT id, trace_id, session_id, rating, comment, created_at FROM feedback WHERE id = ?",
+                (row_id,),
+            ).fetchone()
+        return dict(row) if row else {}
+
+    def get_ops_metrics(
+        self,
+        pricing: dict[str, tuple[float, float]],
+        window_days: int = 30,
+    ) -> dict[str, Any]:
+        """Aggregate SLO latency/error metrics, estimated USD cost per model, and feedback rates (W04)."""
+        days = max(1, min(int(window_days), 365))
+        default_price = pricing.get("_default", (0.27, 1.10))
+
+        with self._connect() as conn:
+            trace_rows = conn.execute(
+                """
+                SELECT prompt_tokens, completion_tokens, latency_ms, error_code, events_json
+                FROM traces
+                WHERE created_at >= datetime('now', ?)
+                ORDER BY created_at DESC
+                """,
+                (f"-{days} days",),
+            ).fetchall()
+            fb_rows = conn.execute(
+                """
+                SELECT rating, COUNT(*) AS cnt
+                FROM feedback
+                WHERE created_at >= datetime('now', ?)
+                GROUP BY rating
+                """,
+                (f"-{days} days",),
+            ).fetchall()
+
+        total_requests = len(trace_rows)
+        error_count = 0
+        latencies: list[int] = []
+        total_prompt = 0
+        total_completion = 0
+        by_model_tokens: dict[str, dict[str, float]] = {}
+
+        for row in trace_rows:
+            p_tok = int(row["prompt_tokens"] or 0)
+            c_tok = int(row["completion_tokens"] or 0)
+            latencies.append(int(row["latency_ms"] or 0))
+            if row["error_code"]:
+                error_count += 1
+            total_prompt += p_tok
+            total_completion += c_tok
+
+            # Attribute trace prompt/completion tokens proportionally to models recorded in events
+            model_weights: dict[str, int] = {}
+            try:
+                events = json.loads(row["events_json"] or "[]")
+            except (json.JSONDecodeError, TypeError):
+                events = []
+            for ev in events:
+                if not isinstance(ev, dict):
+                    continue
+                if ev.get("step") in ("orchestrator_plan", "worker_turn", "worker_finalize"):
+                    model_name = str(ev.get("model") or "").strip()
+                    tok = int(ev.get("tokens") or 0)
+                    if model_name:
+                        model_weights[model_name] = model_weights.get(model_name, 0) + max(tok, 1)
+
+            if not model_weights:
+                model_weights = {"_default": 1}
+
+            total_w = float(sum(model_weights.values()))
+            for model_name, w in model_weights.items():
+                frac = w / total_w
+                bucket = by_model_tokens.setdefault(
+                    model_name,
+                    {"prompt_tokens": 0.0, "completion_tokens": 0.0, "calls": 0.0},
+                )
+                bucket["prompt_tokens"] += p_tok * frac
+                bucket["completion_tokens"] += c_tok * frac
+                bucket["calls"] += 1.0
+
+        latencies.sort()
+
+        def _pct(vals: list[int], pct: float) -> int:
+            if not vals:
+                return 0
+            idx = int(round((len(vals) - 1) * pct))
+            idx = max(0, min(idx, len(vals) - 1))
+            return int(vals[idx])
+
+        by_model_report: dict[str, dict[str, Any]] = {}
+        total_cost = 0.0
+        for model_name, bucket in sorted(by_model_tokens.items()):
+            in_price, out_price = pricing.get(model_name, default_price)
+            p_val = bucket["prompt_tokens"]
+            c_val = bucket["completion_tokens"]
+            est_cost = (p_val / 1_000_000.0) * in_price + (c_val / 1_000_000.0) * out_price
+            total_cost += est_cost
+            by_model_report[model_name] = {
+                "prompt_tokens": int(round(p_val)),
+                "completion_tokens": int(round(c_val)),
+                "total_tokens": int(round(p_val + c_val)),
+                "price_per_1m_in_usd": in_price,
+                "price_per_1m_out_usd": out_price,
+                "est_cost_usd": round(est_cost, 6),
+                "trace_appearances": int(bucket["calls"]),
+            }
+
+        fb_counts = {"up": 0, "down": 0}
+        for r in fb_rows:
+            if r["rating"] in fb_counts:
+                fb_counts[r["rating"]] = int(r["cnt"])
+        fb_total = fb_counts["up"] + fb_counts["down"]
+        positive_rate = round(fb_counts["up"] / fb_total, 4) if fb_total > 0 else None
+
+        p50 = _pct(latencies, 0.50)
+        p95 = _pct(latencies, 0.95)
+        error_rate = round(error_count / total_requests, 4) if total_requests > 0 else 0.0
+        p95_target = 15000
+        err_target = 0.05
+        p95_ok = p95 <= p95_target
+        err_ok = error_rate <= err_target
+
+        return {
+            "window_days": days,
+            "total_requests": total_requests,
+            "error_count": error_count,
+            "error_rate": error_rate,
+            "latency_p50_ms": p50,
+            "latency_p95_ms": p95,
+            "total_prompt_tokens": total_prompt,
+            "total_completion_tokens": total_completion,
+            "total_tokens": total_prompt + total_completion,
+            "by_model": by_model_report,
+            "total_est_cost_usd": round(total_cost, 6),
+            "avg_cost_per_request_usd": round(total_cost / total_requests, 6) if total_requests > 0 else 0.0,
+            "feedback": {
+                "total": fb_total,
+                "up": fb_counts["up"],
+                "down": fb_counts["down"],
+                "positive_rate": positive_rate,
+            },
+            "slo": {
+                "targets": {"p95_latency_ms": p95_target, "max_error_rate": err_target},
+                "p95_ok": p95_ok,
+                "error_rate_ok": err_ok,
+                "overall_ok": p95_ok and err_ok,
+            },
+        }

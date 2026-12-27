@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
 
 from dotenv import load_dotenv
 
@@ -26,6 +26,8 @@ class TierConfig:
     base_url: str
     model: str
     timeout_seconds: float = 45.0
+    price_per_1m_input_usd: float = 0.0
+    price_per_1m_output_usd: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -47,6 +49,13 @@ class AppSettings:
         chosen = self.agent_tiers.get(agent_name.lower(), fallback).lower()
         return self.balanced if chosen == "balanced" else self.fast
 
+    def pricing_map(self) -> Dict[str, Tuple[float, float]]:
+        return {
+            self.fast.model: (self.fast.price_per_1m_input_usd, self.fast.price_per_1m_output_usd),
+            self.balanced.model: (self.balanced.price_per_1m_input_usd, self.balanced.price_per_1m_output_usd),
+            "_default": (self.fast.price_per_1m_input_usd, self.fast.price_per_1m_output_usd),
+        }
+
 
 def _resolve_db_path(raw: Optional[str]) -> Path:
     if not raw:
@@ -65,6 +74,8 @@ def load_settings(db_path_override: Optional[Path] = None) -> AppSettings:
         base_url=os.getenv("FAST_BASE_URL", "https://api.deepseek.com/v1").strip().rstrip("/"),
         model=os.getenv("FAST_MODEL", "deepseek-v4.1-flash-1214").strip(),
         timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS", "45")),
+        price_per_1m_input_usd=float(os.getenv("FAST_PRICE_PER_1M_IN", "0.27")),
+        price_per_1m_output_usd=float(os.getenv("FAST_PRICE_PER_1M_OUT", "1.10")),
     )
     balanced = TierConfig(
         tier="balanced",
@@ -73,6 +84,8 @@ def load_settings(db_path_override: Optional[Path] = None) -> AppSettings:
         base_url=os.getenv("BALANCED_BASE_URL", "https://api.anthropic.com").strip().rstrip("/"),
         model=os.getenv("BALANCED_MODEL", "claude-sonnet-5-5").strip(),
         timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS", "45")),
+        price_per_1m_input_usd=float(os.getenv("BALANCED_PRICE_PER_1M_IN", "3.00")),
+        price_per_1m_output_usd=float(os.getenv("BALANCED_PRICE_PER_1M_OUT", "15.00")),
     )
     agent_tiers = {
         "orchestrator": os.getenv("AGENT_TIER_ORCHESTRATOR", "fast").strip().lower(),

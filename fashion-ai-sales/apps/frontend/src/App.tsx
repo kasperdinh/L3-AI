@@ -1,5 +1,5 @@
 import { FormEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { fetchTrace, formatVnd, sendAction, sendChatStream } from './api';
+import { fetchTrace, formatVnd, sendAction, sendChatStream, sendFeedback } from './api';
 import { LiveTracePanel } from './components/LiveTracePanel';
 import { ProductCardView } from './components/ProductCardView';
 import { TurnstileWidget, isTurnstileSiteKeySet } from './components/TurnstileWidget';
@@ -124,6 +124,28 @@ export default function App() {
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileReset, setTurnstileReset] = useState(0);
   const handleTurnstileToken = useCallback((t: string | null) => setTurnstileToken(t), []);
+
+  const [feedbackByTrace, setFeedbackByTrace] = useState<
+    Record<string, { rating: 'up' | 'down'; submitted: boolean }>
+  >({});
+  const [downFeedbackTraceId, setDownFeedbackTraceId] = useState<string | null>(null);
+  const [feedbackComment, setFeedbackComment] = useState('');
+
+  const submitFeedback = async (traceId: string, rating: 'up' | 'down', comment?: string) => {
+    try {
+      await sendFeedback(traceId, sessionId, rating, comment);
+      setFeedbackByTrace((prev) => ({
+        ...prev,
+        [traceId]: { rating, submitted: true },
+      }));
+      if (rating === 'down') {
+        setDownFeedbackTraceId(null);
+        setFeedbackComment('');
+      }
+    } catch {
+      // Non-blocking feedback submission
+    }
+  };
 
   useEffect(() => {
     if (!loading) return;
@@ -366,21 +388,81 @@ export default function App() {
                 )}
 
                 {m.response?.trace_id && (
-                  <div className="msg-meta-row">
-                    {m.response.citations.map((c, idx) => (
-                      <span key={`${c.source}_${idx}`} className="citation-chip">
-                        {formatSourceLabel(c.source)}
+                  <>
+                    <div className="msg-meta-row">
+                      {m.response.citations.map((c, idx) => (
+                        <span key={`${c.source}_${idx}`} className="citation-chip">
+                          {formatSourceLabel(c.source)}
+                        </span>
+                      ))}
+                      <button
+                        type="button"
+                        className="trace-link mono"
+                        aria-label={`Xem chi tiết trace ${m.response.trace_id}`}
+                        onClick={() => void loadTraceById(m.response!.trace_id)}
+                      >
+                        {m.response.trace_id}
+                      </button>
+                      <span className="feedback-group">
+                        {feedbackByTrace[m.response.trace_id]?.submitted ? (
+                          <span className="feedback-done">
+                            {feedbackByTrace[m.response.trace_id].rating === 'up'
+                              ? 'Đã đánh giá hữu ích'
+                              : 'Đã ghi nhận góp ý'}
+                          </span>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              className="feedback-btn"
+                              aria-label="Đánh giá câu trả lời hữu ích"
+                              onClick={() => void submitFeedback(m.response!.trace_id, 'up')}
+                            >
+                              Hữu ích
+                            </button>
+                            <button
+                              type="button"
+                              className={`feedback-btn ${
+                                downFeedbackTraceId === m.response.trace_id ? 'feedback-btn-active' : ''
+                              }`}
+                              aria-label="Báo cáo câu trả lời chưa ổn"
+                              onClick={() => {
+                                setDownFeedbackTraceId(
+                                  downFeedbackTraceId === m.response!.trace_id
+                                    ? null
+                                    : m.response!.trace_id,
+                                );
+                                setFeedbackComment('');
+                              }}
+                            >
+                              Chưa ổn
+                            </button>
+                          </>
+                        )}
                       </span>
-                    ))}
-                    <button
-                      type="button"
-                      className="trace-link mono"
-                      aria-label={`Xem chi tiết trace ${m.response.trace_id}`}
-                      onClick={() => void loadTraceById(m.response!.trace_id)}
-                    >
-                      {m.response.trace_id}
-                    </button>
-                  </div>
+                    </div>
+                    {downFeedbackTraceId === m.response.trace_id && (
+                      <form
+                        className="feedback-form"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void submitFeedback(m.response!.trace_id, 'down', feedbackComment);
+                        }}
+                      >
+                        <input
+                          type="text"
+                          className="feedback-input"
+                          placeholder="Ghi chú ngắn (tùy chọn)..."
+                          maxLength={500}
+                          value={feedbackComment}
+                          onChange={(e) => setFeedbackComment(e.target.value)}
+                        />
+                        <button type="submit" className="feedback-submit">
+                          Gửi
+                        </button>
+                      </form>
+                    )}
+                  </>
                 )}
               </div>
             ))

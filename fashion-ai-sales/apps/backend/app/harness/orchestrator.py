@@ -45,6 +45,18 @@ from app.harness.routing import (
     needs_current_date,
 )
 from app.harness.schema_validator import validate_tool_arguments
+from app.harness.workflow import (
+    GateCheckResult,
+    WorkflowRunResult,
+    build_escalation_reply,
+    check_input_gate,
+    check_route_confidence_gate,
+    check_stage_output_gate,
+    compute_route_confidence,
+    cross_check_and_merge,
+    evaluate_reply_rubric,
+    run_chained_workflow,
+)
 from app.llm.adapter import LLMError, TieredLLMRouter
 from app.llm.types import LLMMessage, ToolSpec
 from app.models import ChatRequest, ChatResponse, make_ui_action
@@ -72,6 +84,16 @@ __all__ = [
     "READ_SKILL_RESOURCE_TOOL_SPEC",
     "SAVE_USER_MEMORY_TOOL_SPEC",
     "GET_USER_MEMORY_TOOL_SPEC",
+    "GateCheckResult",
+    "WorkflowRunResult",
+    "compute_route_confidence",
+    "check_input_gate",
+    "check_route_confidence_gate",
+    "check_stage_output_gate",
+    "build_escalation_reply",
+    "run_chained_workflow",
+    "evaluate_reply_rubric",
+    "cross_check_and_merge",
     "OrchestratorRuntime",
 ]
 
@@ -740,6 +762,24 @@ class OrchestratorRuntime:
         total_prompt += p_plan
         total_completion += c_plan
 
+        last_plan_mode = next(
+            (str(ev.get("mode", "heuristic")) for ev in reversed(events) if ev.get("step") == "orchestrator_plan"),
+            "heuristic",
+        )
+        route_confidence = compute_route_confidence(effective_query, workers, intent, last_plan_mode)
+        route_gate = check_route_confidence_gate(route_confidence, intent, threshold=0.70)
+        emit(
+            {
+                "step": "workflow_gate",
+                "gate": route_gate.gate,
+                "passed": route_gate.passed,
+                "action": route_gate.action,
+                "reason": route_gate.reason,
+                "confidence": round(route_confidence, 3),
+                "intent": intent,
+            }
+        )
+
         plan_steps = build_execution_plan(workers)
         plan_step_map = {s.worker: s for s in plan_steps}
         if plan_steps:
@@ -853,7 +893,34 @@ class OrchestratorRuntime:
                     first_error_code = w_err_code
                     first_error_payload = w_err
 
+        # Mid-stage output gates for upstream parallel workers before running sequential stage (W01)
+        escalated_reason: Optional[str] = None
+        for w_name in parallel_workers:
+            w_err = first_error_code if (plan_step_map.get(w_name) and plan_step_map[w_name].status == "replanned") else None
+            sg = check_stage_output_gate(w_name, worker_outputs_map.get(w_name, ""), error_code=w_err)
+            emit(
+                {
+                    "step": "workflow_gate",
+                    "gate": sg.gate,
+                    "passed": sg.passed,
+                    "action": sg.action,
+                    "reason": sg.reason,
+                }
+            )
+            if not sg.passed and sg.action == "escalate" and w_err in ("WORKER_TIMEOUT", "WALL_CLOCK_TIMEOUT", "TOKEN_BUDGET_EXCEEDED"):
+                escalated_reason = sg.reason
+
         # Stage 2: run state-changing workers (order) after advisor so fresh product cards/size are available
+        if escalated_reason and sequential_workers and not worker_outputs_map:
+            emit(
+                {
+                    "step": "workflow_escalated",
+                    "reason": escalated_reason,
+                    "skipped_workers": list(sequential_workers),
+                }
+            )
+            sequential_workers = []
+
         for w_name in sequential_workers:
             remaining = max(self.settings.token_budget_per_run - (total_prompt + total_completion), 0)
             if remaining <= 0:
@@ -918,15 +985,22 @@ class OrchestratorRuntime:
                 )
         elif len(worker_outputs) == 1:
             final_text = clean_customer_reply(worker_outputs[0][1])
-        elif len(worker_outputs) > 1:
-            label_map = {
-                "advisor": "Tư vấn sản phẩm",
-                "policy": "Chính sách & bảo quản",
-                "order": "Giỏ hàng & đơn hàng",
-            }
-            final_text = "\n\n".join(
-                f"{label_map.get(w, w)}:\n{clean_customer_reply(txt)}" for w, txt in worker_outputs
+            single_eval = evaluate_reply_rubric(
+                final_text,
+                error_code=first_error_code,
+                citations_count=len(artifacts.citations),
+                product_cards_count=len(artifacts.product_cards),
             )
+            emit({"step": "fan_in_evaluated", **single_eval, "deduplicated_lines": 0, "conflicts": [], "branches": [worker_outputs[0][0]]})
+        elif len(worker_outputs) > 1:
+            final_text, fan_in_report = cross_check_and_merge(
+                worker_outputs,
+                artifacts=artifacts,
+                error_code=first_error_code,
+            )
+            emit({"step": "fan_in_evaluated", **fan_in_report})
+        elif escalated_reason:
+            final_text = build_escalation_reply(escalated_reason)
         else:
             final_text = "Xin lỗi, hiện chưa thể xử lý yêu cầu này. Bạn vui lòng thử lại sau."
 

@@ -124,6 +124,13 @@ class ActionRequest(BaseModel):
     payload: dict[str, Any] = Field(default_factory=dict)
 
 
+class FeedbackRequest(BaseModel):
+    trace_id: str = Field(..., min_length=1, max_length=100)
+    session_id: str = Field(..., min_length=1, max_length=100)
+    rating: Literal["up", "down"]
+    comment: Optional[str] = Field(default=None, max_length=500)
+
+
 class ChatResponse(BaseModel):
     session_id: str
     trace_id: str

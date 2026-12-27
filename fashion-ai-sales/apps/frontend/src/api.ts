@@ -103,6 +103,23 @@ export function fetchTrace(traceId: string): Promise<TraceDetail> {
   return requestJson<TraceDetail>(`/api/traces/${traceId}`);
 }
 
+export function sendFeedback(
+  traceId: string,
+  sessionId: string,
+  rating: 'up' | 'down',
+  comment?: string,
+): Promise<{ status: string }> {
+  return requestJson<{ status: string }>('/api/feedback', {
+    method: 'POST',
+    body: JSON.stringify({
+      trace_id: traceId,
+      session_id: sessionId,
+      rating,
+      comment: comment?.trim() || undefined,
+    }),
+  });
+}
+
 export function formatVnd(amount: number): string {
   return `${amount.toLocaleString('vi-VN')}đ`;
 }

@@ -1,0 +1,72 @@
+{
+  "w01_all_assertions_passed": true,
+  "w02_quality_vs_cost": {
+    "scenarios": 8,
+    "baseline_concat_no_evaluator": {
+      "avg_rubric_score": 5.125,
+      "max_score": 6,
+      "avg_output_tokens_est": 46.0,
+      "est_output_cost_usd_per_task": 5.1e-05,
+      "p95_merge_latency_ms": 0.27
+    },
+    "parallel_crosscheck_evaluator": {
+      "avg_rubric_score": 6.0,
+      "max_score": 6,
+      "avg_output_tokens_est": 43.25,
+      "est_output_cost_usd_per_task": 4.8e-05,
+      "p95_merge_latency_ms": 0.636,
+      "duplicates_removed": 4,
+      "conflicts_caught": 1,
+      "quality_delta_vs_baseline": 0.875,
+      "extra_cost_usd_per_task": -3e-06
+    }
+  },
+  "w04_ops_metrics_sample": {
+    "window_days": 30,
+    "total_requests": 4,
+    "error_count": 0,
+    "error_rate": 0.0,
+    "latency_p50_ms": 2450,
+    "latency_p95_ms": 3100,
+    "total_prompt_tokens": 2860,
+    "total_completion_tokens": 780,
+    "total_tokens": 3640,
+    "by_model": {
+      "claude-sonnet-5.5-high": {
+        "prompt_tokens": 2080,
+        "completion_tokens": 570,
+        "total_tokens": 2650,
+        "price_per_1m_in_usd": 3.0,
+        "price_per_1m_out_usd": 15.0,
+        "est_cost_usd": 0.01479,
+        "trace_appearances": 2
+      },
+      "deepseek-v4.1-flash-1214": {
+        "prompt_tokens": 780,
+        "completion_tokens": 210,
+        "total_tokens": 990,
+        "price_per_1m_in_usd": 0.27,
+        "price_per_1m_out_usd": 1.1,
+        "est_cost_usd": 0.000442,
+        "trace_appearances": 2
+      }
+    },
+    "total_est_cost_usd": 0.015232,
+    "avg_cost_per_request_usd": 0.003808,
+    "feedback": {
+      "total": 4,
+      "up": 3,
+      "down": 1,
+      "positive_rate": 0.75
+    },
+    "slo": {
+      "targets": {
+        "p95_latency_ms": 15000,
+        "max_error_rate": 0.05
+      },
+      "p95_ok": true,
+      "error_rate_ok": true,
+      "overall_ok": true
+    }
+  }
+}

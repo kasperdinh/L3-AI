@@ -1,0 +1,170 @@
+{
+  "module": "G7-W01",
+  "description": "Chained / routed workflow with programmatic gate checks and fail-fast escalation.",
+  "total_cases": 3,
+  "all_assertions_passed": true,
+  "cases": [
+    {
+      "case_id": "pass_normal",
+      "stages_called": [
+        "advisor",
+        "policy"
+      ],
+      "result": {
+        "status": "completed",
+        "final_reply": "Tư vấn sản phẩm:\nÁo sơ mi Oxford Slim giá 429.000đ, gợi ý size L.\n\nChính sách & bảo quản:\nĐổi trả trong 14 ngày nếu còn nguyên tem mác.",
+        "route": [
+          "advisor",
+          "policy"
+        ],
+        "confidence": 0.95,
+        "stages_executed": [
+          "advisor",
+          "policy"
+        ],
+        "gates": [
+          {
+            "gate": "input_gate",
+            "passed": true,
+            "reason": "OK",
+            "action": "continue",
+            "details": {
+              "length": 53
+            }
+          },
+          {
+            "gate": "route_confidence_gate",
+            "passed": true,
+            "reason": "OK",
+            "action": "continue",
+            "details": {
+              "confidence": 0.95,
+              "threshold": 0.7,
+              "intent": "task"
+            }
+          },
+          {
+            "gate": "stage_output_advisor",
+            "passed": true,
+            "reason": "OK",
+            "action": "continue",
+            "details": {
+              "worker": "advisor",
+              "chars": 48
+            }
+          },
+          {
+            "gate": "stage_output_policy",
+            "passed": true,
+            "reason": "OK",
+            "action": "continue",
+            "details": {
+              "worker": "policy",
+              "chars": 45
+            }
+          }
+        ],
+        "dead_letter": null
+      }
+    },
+    {
+      "case_id": "mid_stage_gate_failed_stop",
+      "stages_called": [
+        "advisor"
+      ],
+      "result": {
+        "status": "stopped_at_gate",
+        "final_reply": "Mình chưa đủ thông tin chắc chắn để tự xử lý yêu cầu này nên xin chuyển sang nhân viên CSKH hỗ trợ bạn. Mã lý do: WORKER_TIMEOUT. Bạn để lại số điện thoại hoặc mô tả cụ thể hơn nhé.",
+        "route": [
+          "advisor",
+          "order"
+        ],
+        "confidence": 0.92,
+        "stages_executed": [
+          "advisor"
+        ],
+        "gates": [
+          {
+            "gate": "input_gate",
+            "passed": true,
+            "reason": "OK",
+            "action": "continue",
+            "details": {
+              "length": 36
+            }
+          },
+          {
+            "gate": "route_confidence_gate",
+            "passed": true,
+            "reason": "OK",
+            "action": "continue",
+            "details": {
+              "confidence": 0.92,
+              "threshold": 0.7,
+              "intent": "task"
+            }
+          },
+          {
+            "gate": "stage_output_advisor",
+            "passed": false,
+            "reason": "WORKER_TIMEOUT",
+            "action": "escalate",
+            "details": {
+              "worker": "advisor",
+              "error_code": "WORKER_TIMEOUT"
+            }
+          }
+        ],
+        "dead_letter": {
+          "gate": "stage_output_advisor",
+          "reason": "WORKER_TIMEOUT",
+          "failed_worker": "advisor",
+          "skipped_workers": [
+            "order"
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "low_confidence_escalate",
+      "stages_called": [],
+      "result": {
+        "status": "escalated",
+        "final_reply": "Mình chưa đủ thông tin chắc chắn để tự xử lý yêu cầu này nên xin chuyển sang nhân viên CSKH hỗ trợ bạn. Mã lý do: CANNOT_EXTRACT_INTENT. Bạn để lại số điện thoại hoặc mô tả cụ thể hơn nhé.",
+        "route": [
+          "advisor"
+        ],
+        "confidence": 0.4,
+        "stages_executed": [],
+        "gates": [
+          {
+            "gate": "input_gate",
+            "passed": true,
+            "reason": "OK",
+            "action": "continue",
+            "details": {
+              "length": 14
+            }
+          },
+          {
+            "gate": "route_confidence_gate",
+            "passed": false,
+            "reason": "CANNOT_EXTRACT_INTENT",
+            "action": "escalate",
+            "details": {
+              "confidence": 0.4,
+              "threshold": 0.7,
+              "intent": "cannot_extract"
+            }
+          }
+        ],
+        "dead_letter": {
+          "gate": "route_confidence_gate",
+          "reason": "CANNOT_EXTRACT_INTENT",
+          "intent": "cannot_extract",
+          "confidence": 0.4
+        }
+      }
+    }
+  ]
+}

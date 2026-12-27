@@ -2,15 +2,14 @@
 
 ## 1. G7 · Workflow & Production Readiness (`W01–W04`)
 
-- **Chaining / Routing (`W01`):** `orchestrator_plan` → nhánh `greeting` / `out_of_scope` / `cannot_extract` (dừng sớm, không gọi worker) → nhánh `task` (`advisor || policy` song song → `order` tuần tự nếu cần) → `clean_customer_reply()`.
-- **Parallel & Evaluator (`W02`):** `advisor || policy` chạy song song có `worker_timeout_seconds=45` từng nhánh; synthesis ghép theo section rõ ràng + đối chiếu artifact UI thật từ tool.
-- **Production readiness (`W03`, `W04`):**
-  - **Owner:** `BaoDN7`
-  - **Kill switch:** biến môi trường `AGENT_KILL_SWITCH=true` (trả mã `SERVICE_PAUSED`, giữ nguyên UI duyệt sản phẩm & giỏ hàng).
-  - **Rollback:** ghim model qua `.env` (`FAST_MODEL`, `BALANCED_MODEL`) và git tags/commits; prompt versioned qua `template_id`, `version`, `content_hash` (SHA-256) trong trace.
-  - **SLO đề xuất (local/staging):** schema-valid ≥ 98%, RAG abstain accuracy ≥ 90%, p95 latency ≤ 15s (khi dùng gateway ổn định).
-  - **Runbook ngắn:** (1) nếu gateway lỗi 429/5xx → bật `AGENT_KILL_SWITCH=true` hoặc đổi provider trong `.env`; (2) nếu prompt regression → kiểm `template_hash` trong trace và revert `AGENT.md`; (3) nếu lỗi giỏ/tồn kho → kiểm tra `sales.db` và test `test_repository.py`.
-  - **Tracing & Cost:** mọi lượt chat có `trace_id`, token/latency từng bước, SSE live stream (`LiveTracePanel`), và `redact_secrets()` che secret trước khi lưu DB.
+- **Chaining / Routing (`W01`):** Triển khai tường minh tại `fashion-ai-sales/apps/backend/app/harness/workflow.py` (`input_gate → route_confidence_gate → stage_output_gate → finalize/escalate`). Gate fail-fast dừng ngay khi lỗi fatal và ghi `dead_letter` + log chứng minh tại `submissions/w01-workflow-logs.json`.
+- **Parallel & Evaluator (`W02`):** `advisor || policy` chạy song song có `worker_timeout_seconds=45` từng nhánh; fan-in dùng `cross_check_and_merge()` (lọc trùng chính sách, phát hiện & xử lý xung đột ngưỡng freeship, chấm rubric 6 điểm). Benchmark Quality vs Cost lưu tại `fashion-ai-sales/evals/workflow_eval.py` và `fashion-ai-sales/evals/workflow-eval-results.json`.
+- **Production readiness (`W03`, `W04`):** Xem runbook đầy đủ tại `submissions/w03-production-readiness.md`.
+  - **Owner:** `BaoDN7` (`GET /api/meta`), **Live URL:** `https://l3-ai.dinhnhatbao.com`.
+  - **User feedback loop:** nút `Hữu ích` / `Chưa ổn` dưới mỗi câu trả lời → `POST /api/feedback` lưu vào SQLite (`feedback` table, tự redact secret).
+  - **Kill switch:** `AGENT_KILL_SWITCH=true` (trả `SERVICE_PAUSED`, giữ nguyên UI catalog & giỏ hàng).
+  - **Rollback:** `git revert` + CI/CD (`ci.yml` → `deploy.yml`); ghim model qua `.env`, prompt versioned qua `template_id/version/content_hash`.
+  - **Tracing & Cost Reporting:** `GET /api/ops/metrics?days=30` báo cáo `latency_p50_ms`, `latency_p95_ms`, `error_rate`, `by_model` token & `est_cost_usd`, `feedback.positive_rate`, và trạng thái `slo`.
 
 ## 2. G8 · Harness (`H01–H02`, `AG 18`)
 

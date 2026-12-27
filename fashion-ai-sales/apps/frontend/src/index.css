@@ -417,6 +417,62 @@ textarea:focus-visible {
   color: var(--accent);
 }
 
+.feedback-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+}
+
+.feedback-btn {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.feedback-btn:hover,
+.feedback-btn-active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.feedback-done {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.feedback-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.feedback-input {
+  flex: 1;
+  max-width: 320px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  background: var(--surface, #fff);
+  color: inherit;
+}
+
+.feedback-submit {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
 /* Product Cards */
 .cards-grid {
   display: grid;
