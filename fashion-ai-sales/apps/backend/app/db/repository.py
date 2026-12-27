@@ -1054,10 +1054,22 @@ class SalesRepository:
             idx = max(0, min(idx, len(vals) - 1))
             return int(vals[idx])
 
+        def _lookup_price(model_name: str) -> tuple[float, float]:
+            if model_name in pricing:
+                return pricing[model_name]
+            low = model_name.lower()
+            for key, price in pricing.items():
+                if key == "_default":
+                    continue
+                k_low = key.lower()
+                if k_low.startswith(low) or low.startswith(k_low):
+                    return price
+            return default_price
+
         by_model_report: dict[str, dict[str, Any]] = {}
         total_cost = 0.0
         for model_name, bucket in sorted(by_model_tokens.items()):
-            in_price, out_price = pricing.get(model_name, default_price)
+            in_price, out_price = _lookup_price(model_name)
             p_val = bucket["prompt_tokens"]
             c_val = bucket["completion_tokens"]
             est_cost = (p_val / 1_000_000.0) * in_price + (c_val / 1_000_000.0) * out_price

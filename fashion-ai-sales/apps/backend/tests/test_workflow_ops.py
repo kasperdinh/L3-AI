@@ -219,7 +219,7 @@ def test_w04_ops_metrics_computes_slo_and_cost_per_model(tmp_path: Path) -> None
         request_data={"message": "polo"},
         response_data={"reply": "ok"},
         events=[
-            {"step": "worker_turn", "model": settings.balanced.model, "tokens": 1500},
+            {"step": "worker_turn", "model": settings.balanced.model.replace("-high", ""), "tokens": 1500},
             {"step": "worker_turn", "model": settings.fast.model, "tokens": 500},
         ],
         prompt_tokens=1500,
@@ -239,7 +239,9 @@ def test_w04_ops_metrics_computes_slo_and_cost_per_model(tmp_path: Path) -> None
     assert data["latency_p50_ms"] >= 420
     assert data["latency_p95_ms"] >= data["latency_p50_ms"]
     assert settings.fast.model in data["by_model"]
-    assert settings.balanced.model in data["by_model"]
+    balanced_key = settings.balanced.model.replace("-high", "")
+    assert balanced_key in data["by_model"]
+    assert data["by_model"][balanced_key]["price_per_1m_in_usd"] == settings.balanced.price_per_1m_input_usd
     assert data["total_est_cost_usd"] > 0
     assert data["feedback"] == {"total": 2, "up": 1, "down": 1, "positive_rate": 0.5}
     assert data["slo"]["overall_ok"] is True
