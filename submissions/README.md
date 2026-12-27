@@ -11,6 +11,6 @@ Evidence and documentation for the L3 AI curriculum, grouped by module. Pre-reor
 | **G7 · Workflow** | [g7-workflow/](g7-workflow/) | `w01-workflow-logs.json`, `w03-production-readiness.md` |
 | **G8 · Harness** | [g8-harness/](g8-harness/) | `g8-harness.md`, `h01-h02-harness-logs.json` |
 | **G9 · RAG** | [g9-rag/](g9-rag/) | `g9-rag.md`, `r01-rag-examples.json` |
-| **Mock Project** | [mock-project-brief.md](mock-project-brief.md) | Project brief and scope |
+| **Project Brief** | [project-brief.md](project-brief.md) | Project scope and minimal architecture |
 
 Live evaluation suites and JSON reports live in [`fashion-ai-sales/evals/`](../fashion-ai-sales/evals/README.md).
