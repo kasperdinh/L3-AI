@@ -16,12 +16,13 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-BACKEND_DIR = PROJECT_ROOT / "apps" / "backend"
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
-if str(BACKEND_DIR) not in sys.path:
-    sys.path.insert(0, str(BACKEND_DIR))
+EVALS_DIR = Path(__file__).resolve().parents[1]
+if str(EVALS_DIR) not in sys.path:
+    sys.path.insert(0, str(EVALS_DIR))
+
+from common import DATASETS_DIR, REPORTS_DIR, bootstrap_paths  # noqa: E402
+
+bootstrap_paths()
 
 from app.config import load_settings  # noqa: E402
 from app.db.repository import SalesRepository  # noqa: E402
@@ -31,8 +32,8 @@ from app.harness.orchestrator import OrchestratorRuntime, ROUTE_REASONING_PROFIL
 from app.llm.adapter import TieredLLMRouter  # noqa: E402
 from app.llm.types import LLMMessage  # noqa: E402
 
-TASKS_PATH = Path(__file__).resolve().parent / "tasks.jsonl"
-OUT_PATH = Path(__file__).resolve().parent / "effort-sweep-results.json"
+TASKS_PATH = DATASETS_DIR / "agent-e2e.jsonl"
+OUT_PATH = REPORTS_DIR / "g1-effort-sweep.json"
 
 EFFORT_PROFILES: Dict[str, Dict[str, Any]] = {
     "low": {"max_tokens": 500, "temperature": 0.0, "tagged_reasoning": False},

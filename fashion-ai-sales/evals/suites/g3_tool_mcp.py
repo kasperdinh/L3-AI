@@ -7,20 +7,21 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-BACKEND_DIR = PROJECT_ROOT / "apps" / "backend"
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
-if str(BACKEND_DIR) not in sys.path:
-    sys.path.insert(0, str(BACKEND_DIR))
+EVALS_DIR = Path(__file__).resolve().parents[1]
+if str(EVALS_DIR) not in sys.path:
+    sys.path.insert(0, str(EVALS_DIR))
+
+from common import DATASETS_DIR, REPORTS_DIR, bootstrap_paths  # noqa: E402
+
+bootstrap_paths()
 
 from app.harness.hooks import redact_secrets  # noqa: E402
 from app.harness.permissions import PermissionGate  # noqa: E402
 from app.harness.schema_validator import validate_tool_arguments  # noqa: E402
 from mcp_server.schemas import MCP_TOOLS, TOOL_PERMISSION_MAP  # noqa: E402
 
-TASKS_PATH = Path(__file__).resolve().parent / "tool-tasks.jsonl"
-OUT_PATH = Path(__file__).resolve().parent / "tool-eval-results.json"
+TASKS_PATH = DATASETS_DIR / "tool-cases.jsonl"
+OUT_PATH = REPORTS_DIR / "g3-tool-mcp.json"
 
 
 def main() -> int:

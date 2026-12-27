@@ -1,0 +1,245 @@
+{
+  "mode": "offline",
+  "suite": "all",
+  "generated_at": "2026-12-27T16:54:09.977752+00:00",
+  "models": {
+    "fast": {
+      "provider": "openai_compatible",
+      "model": "deepseek-v4.1-flash-1214",
+      "base_url": "https://api.nhubcode.io.vn/v1"
+    },
+    "balanced": {
+      "provider": "anthropic",
+      "model": "claude-sonnet-5.5-high",
+      "base_url": "https://api.nhubcode.io.vn/v1"
+    }
+  },
+  "total_steps": 12,
+  "passed_steps": 12,
+  "failed_steps": 0,
+  "total_duration_s": 5.96,
+  "steps": [
+    {
+      "name": "pytest -v",
+      "module": "Core-BE",
+      "status": "PASS",
+      "exit_code": 0,
+      "duration_s": 2.28,
+      "output_tail": "tests/test_repository.py::test_pricing_and_shipping_helpers PASSED       [ 82%]\ntests/test_repository.py::test_search_products_filters PASSED            [ 84%]\ntests/test_repository.py::test_recommend_size_logic PASSED               [ 86%]\ntests/test_repository.py::test_cart_stock_guards_and_promo PASSED        [ 88%]\ntests/test_repository.py::test_checkout_requires_confirmation_and_decrements_stock PASSED [ 90%]\ntests/test_workflow_ops.py::test_w01_chained_workflow_stops_at_mid_gate_and_escalates PASSED [ 92%]\ntests/test_workflow_ops.py::test_w02_cross_check_fan_in_deduplicates_detects_conflicts_and_scores_rubric PASSED [ 94%]\ntests/test_workflow_ops.py::test_orchestrator_emits_workflow_gate_and_fan_in_evaluated PASSED [ 96%]\ntests/test_workflow_ops.py::test_w03_feedback_endpoint_persists_and_redacts_secrets PASSED [ 98%]\ntests/test_workflow_ops.py::test_w04_ops_metrics_computes_slo_and_cost_per_model PASSED [100%]\n\n============================== 50 passed in 2.03s =============================="
+    },
+    {
+      "name": "tsc --noEmit && npm run build",
+      "module": "Core-FE",
+      "status": "PASS",
+      "exit_code": 0,
+      "duration_s": 2.24,
+      "output_tail": "> fashion-ai-sales-frontend@0.1.0 build\n> tsc && vite build\n\nvite v6.4.6 building for production...\ntransforming...\n✓ 33 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.81 kB │ gzip:  0.45 kB\ndist/assets/index-UFhKRJGz.css   16.89 kB │ gzip:  3.98 kB\ndist/assets/index-B2UBYmMU.js   253.23 kB │ gzip: 79.33 kB\n✓ built in 405ms"
+    },
+    {
+      "name": "g1_effort_sweep (offline)",
+      "module": "G1",
+      "status": "PASS",
+      "exit_code": 0,
+      "duration_s": 0.17,
+      "output_tail": "      \"assigned_routes\": [],\n      \"tasks_covered\": 20,\n      \"tagged_reasoning_parser_ok\": true\n    }\n  ],\n  \"recommendation\": {\n    \"orchestrator\": \"low (fast JSON routing, no <thinking> overhead)\",\n    \"order\": \"low (deterministic tool execution)\",\n    \"policy\": \"medium (tagged <thinking>/<answer> only for auditable policy traces)\",\n    \"advisor\": \"medium (balanced recommendation quality & latency)\"\n  }\n}"
+    },
+    {
+      "name": "g2_skill",
+      "module": "G2",
+      "status": "PASS",
+      "exit_code": 0,
+      "duration_s": 0.21,
+      "output_tail": "Release gate : PASS\nS01/S02/S05/S06/S07 specs : PASS\nS03 triggers : 20/20 (100.0%) | precision=100.0% | recall=100.0%\nS04 outcome  : no-skill 2/8 (25.0%) -> with-skill 8/8 (100.0%)"
+    },
+    {
+      "name": "g3_tool_mcp",
+      "module": "G3",
+      "status": "PASS",
+      "exit_code": 0,
+      "duration_s": 0.09,
+      "output_tail": "Tool eval     : 16/16 (100.0%)\nIdempotency   : PASS (4 write tools)\nSecret redact : PASS"
+    },
+    {
+      "name": "g4_agent_e2e (offline)",
+      "module": "G4",
+      "status": "PASS",
+      "exit_code": 0,
+      "duration_s": 0.17,
+      "output_tail": "Pass rate : 20/20 (100.0%)\nAvg tokens: 0\nLatency   : p50=0.32ms | p95=0.84ms\nRAG       : accuracy=100.0% | abstention_rate=20.0% (expected=20.0%, false=0, missed=0)\n\n| Category | Passed | Total |\n| --- | --- | --- |\n| catalog | 5 | 5 |\n| size | 3 | 3 |\n| rag | 5 | 5 |\n| order | 4 | 4 |\n| mixed_security | 3 | 3 |"
+    },
+    {
+      "name": "g5_multi_vs_single",
+      "module": "G5",
+      "status": "PASS",
+      "exit_code": 0,
+      "duration_s": 0.15,
+      "output_tail": "{\n  \"mode\": \"offline_prompt_and_tool_surface_comparison\",\n  \"orchestrator_prompt_tokens_est\": 844,\n  \"single_agent_tools_total\": 11,\n  \"avg_single_agent_prompt_tokens_est\": 1694.0,\n  \"avg_multi_agent_total_prompt_tokens_est\": 913.0,\n  \"avg_token_savings_pct\": 46.1,\n  \"routing_accuracy\": 1.0,\n  \"write_tool_isolated_to_order_only\": true,\n  \"note\": \"Measures system-prompt token footprint, least-privilege tool exposure, and fast/balanced tier offload. On single-intent queries (60% of set), multi-agent sends fewer prompt tokens than the combined single-agent; on 3-worker mixed queries, multi-agent uses extra tokens across isolated contexts while isolating write tools to order.\"\n}"
+    },
+    {
+      "name": "g6_evaluator_loop",
+      "module": "G6",
+      "status": "PASS",
+      "exit_code": 0,
+      "duration_s": 0.14,
+      "output_tail": "Evaluator loop: before=3/6 -> after=6/6 (best_round=2/2)"
+    },
+    {
+      "name": "g6_calibrate_evaluator",
+      "module": "G6",
+      "status": "PASS",
+      "exit_code": 0,
+      "duration_s": 0.14,
+      "output_tail": "Labeled: 35/35 | agreement=91.4% | P=92.0% R=95.8% F1=93.9% | kappa=0.7961\nDisagreements: 3 (saved to g6-evaluator-calibration.json)"
+    },
+    {
+      "name": "g7_workflow",
+      "module": "G7",
+      "status": "PASS",
+      "exit_code": 0,
+      "duration_s": 0.15,
+      "output_tail": "    },\n    \"slo\": {\n      \"targets\": {\n        \"p95_latency_ms\": 15000,\n        \"max_error_rate\": 0.05\n      },\n      \"p95_ok\": true,\n      \"error_rate_ok\": true,\n      \"overall_ok\": true\n    }\n  }\n}"
+    },
+    {
+      "name": "g8_harness",
+      "module": "G8",
+      "status": "PASS",
+      "exit_code": 0,
+      "duration_s": 0.17,
+      "output_tail": "Wrote /Users/kasperdinh/Dev/L3-AI/submissions/g8-harness/h01-h02-harness-logs.json | all_assertions_passed=True"
+    },
+    {
+      "name": "g9_rag (2-tier)",
+      "module": "G9",
+      "status": "PASS",
+      "exit_code": 0,
+      "duration_s": 0.05,
+      "output_tail": "RAG eval      : 10/10 (100.0%) | recall@1=100.0% | recall@3=100.0% | precision@3=90.5% | MRR=1.000\nAbstention    : 30.0% (expected=30.0%, abstain_acc=100.0%)\nGeneration    : faithfulness=100.0% | citations=100.0% | not_found_exact=100.0%\nChunk metadata: PASS (chunk_id + title + updated_date)"
+    }
+  ],
+  "metrics": {
+    "G2_skill": {
+      "release_gate_passed": true,
+      "triggers": "20/20 (P=1.0, R=1.0)",
+      "outcome_vs_baseline": "2/8 -> 8/8"
+    },
+    "G3_tool_mcp": {
+      "passed": 16,
+      "total": 16,
+      "all_write_tools_have_idempotency_key": true,
+      "secret_redaction_passed": true
+    },
+    "G3_tool_selection_live": {
+      "passed": 8,
+      "total": 10,
+      "accuracy": 0.8
+    },
+    "G4_agent_offline": {
+      "pass_rate": "20/20 (100.0%)",
+      "latency_p50_ms": 0.32,
+      "latency_p95_ms": 0.84,
+      "rag_accuracy": 1.0
+    },
+    "G5_multi_agent": {
+      "avg_token_savings_pct": 46.1,
+      "routing_accuracy": 1.0,
+      "write_tool_isolated_to_order_only": true
+    },
+    "G6_calibration": {
+      "agreement": 0.9143,
+      "f1": 0.9388,
+      "cohen_kappa": 0.7961
+    },
+    "G7_workflow": {
+      "w01_all_assertions_passed": true,
+      "w02_quality_vs_cost": {
+        "scenarios": 8,
+        "baseline_concat_no_evaluator": {
+          "avg_rubric_score": 5.125,
+          "max_score": 6,
+          "avg_output_tokens_est": 46.0,
+          "est_output_cost_usd_per_task": 5.1e-05,
+          "p95_merge_latency_ms": 0.261
+        },
+        "parallel_crosscheck_evaluator": {
+          "avg_rubric_score": 6.0,
+          "max_score": 6,
+          "avg_output_tokens_est": 43.25,
+          "est_output_cost_usd_per_task": 4.8e-05,
+          "p95_merge_latency_ms": 0.633,
+          "duplicates_removed": 4,
+          "conflicts_caught": 1,
+          "quality_delta_vs_baseline": 0.875,
+          "extra_cost_usd_per_task": -3e-06
+        }
+      }
+    },
+    "G8_harness": {
+      "all_assertions_passed": true
+    },
+    "G9_rag": {
+      "passed": "10/10",
+      "retrieval_metrics": {
+        "recall_at_1": 1,
+        "recall_at_3": 1,
+        "precision_at_3": 0.9048,
+        "mrr": 1.0,
+        "abstention_rate": 0.3,
+        "expected_abstention_rate": 0.3,
+        "abstain_accuracy": 1.0,
+        "chunk_metadata_complete": true
+      },
+      "generation_metrics": {
+        "faithfulness_rate": 1,
+        "citation_accuracy": 1,
+        "exact_not_found_compliance": 1,
+        "exact_not_found_wording": "Hiện bên mình chưa có thông tin về vấn đề này trong tài liệu cửa hàng. Bạn liên hệ trực tiếp cửa hàng để được hỗ trợ thêm nhé."
+      }
+    },
+    "G4_multi_trial_live": {
+      "model": "deepseek-v4.1-flash-1214",
+      "k": 3,
+      "tasks": 4,
+      "mean_pass_at_k": 1.0,
+      "mean_pass_hat_k": 1.0
+    },
+    "G4_G9_agent_live": {
+      "passed": "19/20 (95.0%)",
+      "avg_tokens": 12695.6,
+      "latency_p50_ms": 40651.29,
+      "latency_p95_ms": 75741.96,
+      "rag_metrics": {
+        "total": 5,
+        "accuracy": 1.0,
+        "abstention_rate": 0.2,
+        "expected_abstention_rate": 0.2,
+        "false_abstentions": 0,
+        "missed_abstentions": 0
+      },
+      "by_category": {
+        "catalog": {
+          "passed": 5,
+          "total": 5
+        },
+        "size": {
+          "passed": 3,
+          "total": 3
+        },
+        "rag": {
+          "passed": 5,
+          "total": 5
+        },
+        "order": {
+          "passed": 4,
+          "total": 4
+        },
+        "mixed_security": {
+          "passed": 2,
+          "total": 3
+        }
+      },
+      "failed_ids": [
+        "mix-01"
+      ]
+    }
+  }
+}

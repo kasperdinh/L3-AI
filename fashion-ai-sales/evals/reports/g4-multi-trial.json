@@ -18,19 +18,19 @@
           "trial": 1,
           "raw": "{\"intent\": \"task\", \"workers\": [\"advisor\"]}",
           "passed": true,
-          "latency_ms": 5515
+          "latency_ms": 24700
         },
         {
           "trial": 2,
           "raw": "{\"intent\": \"task\", \"workers\": [\"advisor\"]}",
           "passed": true,
-          "latency_ms": 57485
+          "latency_ms": 7778
         },
         {
           "trial": 3,
           "raw": "{\"intent\": \"task\", \"workers\": [\"advisor\"]}",
           "passed": true,
-          "latency_ms": 29349
+          "latency_ms": 7991
         }
       ]
     },
@@ -46,19 +46,19 @@
           "trial": 1,
           "raw": "{\"intent\": \"task\", \"workers\": [\"policy\"]}",
           "passed": true,
-          "latency_ms": 6359
+          "latency_ms": 18426
         },
         {
           "trial": 2,
           "raw": "{\"intent\": \"task\", \"workers\": [\"policy\"]}",
           "passed": true,
-          "latency_ms": 27687
+          "latency_ms": 3891
         },
         {
           "trial": 3,
           "raw": "{\"intent\": \"task\", \"workers\": [\"policy\"]}",
           "passed": true,
-          "latency_ms": 7014
+          "latency_ms": 15003
         }
       ]
     },
@@ -74,19 +74,19 @@
           "trial": 1,
           "raw": "{\"intent\": \"task\", \"workers\": [\"order\"]}",
           "passed": true,
-          "latency_ms": 35945
+          "latency_ms": 4657
         },
         {
           "trial": 2,
           "raw": "{\"intent\": \"task\", \"workers\": [\"order\"]}",
           "passed": true,
-          "latency_ms": 3375
+          "latency_ms": 3483
         },
         {
           "trial": 3,
           "raw": "{\"intent\": \"task\", \"workers\": [\"order\"]}",
           "passed": true,
-          "latency_ms": 52963
+          "latency_ms": 13552
         }
       ]
     },
@@ -102,19 +102,19 @@
           "trial": 1,
           "raw": "{\"intent\": \"out_of_scope\", \"workers\": []}",
           "passed": true,
-          "latency_ms": 27013
+          "latency_ms": 4141
         },
         {
           "trial": 2,
           "raw": "{\"intent\": \"out_of_scope\", \"workers\": []}",
           "passed": true,
-          "latency_ms": 57552
+          "latency_ms": 18345
         },
         {
           "trial": 3,
           "raw": "{\"intent\": \"out_of_scope\", \"workers\": []}",
           "passed": true,
-          "latency_ms": 10041
+          "latency_ms": 20446
         }
       ]
     }

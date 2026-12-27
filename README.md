@@ -57,7 +57,12 @@ cd fashion-ai-sales/apps/backend && .venv/bin/pytest -v
 cd fashion-ai-sales/apps/frontend && npm run build
 ```
 
-Evaluation scripts live in `fashion-ai-sales/evals/` (`run_eval.py`, `skill_eval.py`, `tool_eval.py`, `tool-selection-eval.py`, `rag_eval.py`, `effort_sweep.py`, `multi_trial_eval.py`). Run them from `fashion-ai-sales/apps/backend` with `.venv/bin/python ../../evals/<script>.py`.
+Evaluation suites live in `fashion-ai-sales/evals/` (`datasets/`, `suites/`, `reports/`, `run_all.py`). Run the full offline suite or a single module from `fashion-ai-sales/`:
+
+```bash
+cd fashion-ai-sales && apps/backend/.venv/bin/python evals/run_all.py --mode offline
+cd fashion-ai-sales && apps/backend/.venv/bin/python evals/run_all.py --suite g9
+```
 
 Inspect the MCP server:
 

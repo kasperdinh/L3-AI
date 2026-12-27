@@ -9,11 +9,13 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-BACKEND_DIR = PROJECT_ROOT / "apps" / "backend"
-REPO_ROOT = PROJECT_ROOT.parent
-if str(BACKEND_DIR) not in sys.path:
-    sys.path.insert(0, str(BACKEND_DIR))
+EVALS_DIR = Path(__file__).resolve().parents[1]
+if str(EVALS_DIR) not in sys.path:
+    sys.path.insert(0, str(EVALS_DIR))
+
+from common import REPORTS_DIR, SUBMISSIONS_DIR, bootstrap_paths  # noqa: E402
+
+bootstrap_paths()
 
 from app.config import load_settings  # noqa: E402
 from app.db.repository import SalesRepository  # noqa: E402
@@ -26,8 +28,8 @@ from app.harness.workflow import (  # noqa: E402
 )
 from app.models import Citation  # noqa: E402
 
-W01_OUT = REPO_ROOT / "submissions" / "w01-workflow-logs.json"
-WF_OUT = PROJECT_ROOT / "evals" / "workflow-eval-results.json"
+W01_OUT = SUBMISSIONS_DIR / "g7-workflow" / "w01-workflow-logs.json"
+WF_OUT = REPORTS_DIR / "g7-workflow.json"
 
 
 def _est_tokens(text: str) -> int:

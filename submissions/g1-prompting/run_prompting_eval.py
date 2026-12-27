@@ -11,7 +11,8 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 SUBMISSIONS_DIR = Path(__file__).resolve().parent
-PROJECT_ROOT = SUBMISSIONS_DIR.parent / "fashion-ai-sales"
+REPO_ROOT = SUBMISSIONS_DIR.parents[1]
+PROJECT_ROOT = REPO_ROOT / "fashion-ai-sales"
 BACKEND_DIR = PROJECT_ROOT / "apps" / "backend"
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))

@@ -30,7 +30,7 @@ flowchart LR
 ```
 
 - **Mã nguồn:** `fashion-ai-sales/apps/backend/app/rag/retriever.py` (`RAGRetriever`, `tokenize_vi`, `format_hits_as_grounded_context`).
-- **3 ví dụ trả lời có trích nguồn + 1 ca `abstain=true`:** `submissions/r01-rag-examples.json` (`rg-01` đổi trả, `rg-03` freeship, `rg-04` bảo quản linen, `rg-10` thời tiết Tokyo).
+- **3 ví dụ trả lời có trích nguồn + 1 ca `abstain=true`:** `submissions/g9-rag/r01-rag-examples.json` (`rg-01` đổi trả, `rg-03` freeship, `rg-04` bảo quản linen, `rg-10` thời tiết Tokyo).
 
 ## 4. Situation to Apply (`DoD #3`)
 - **Khi nào cần RAG:** khi câu trả lời phụ thuộc tri thức ngoài, riêng tư hoặc hay thay đổi (chính sách cửa hàng, hướng dẫn bảo quản, runbook, FAQ) mà model không thể nhớ chắc từ dữ liệu huấn luyện.
@@ -76,7 +76,7 @@ flowchart LR
 - **Trong code (`orchestrator.py`):** giới hạn cứng `max_rag_searches = 3` lượt `search_policy_docs` mỗi lần chạy worker; trả `search_budget` (`used`, `max`, `remaining`) mỗi lần gọi. Lần gọi thứ 4 bị chặn, trả `budget_exhausted=true`, emit sự kiện `rag_budget_exhausted` (hiển thị `RAG STOP` trên `LiveTracePanel`), và ép agent tổng hợp kết quả hiện có hoặc dùng mẫu từ chối chuẩn.
 
 ## 8. Kết quả đánh giá (`R02`)
-Chạy tái lập bằng `fashion-ai-sales/apps/backend/.venv/bin/python fashion-ai-sales/evals/rag_eval.py` (dữ liệu tại `evals/rag-tasks.jsonl`, kết quả tại `evals/rag-eval-results.json`):
+Chạy tái lập bằng `fashion-ai-sales/apps/backend/.venv/bin/python fashion-ai-sales/evals/suites/g9_rag.py` (dữ liệu tại `evals/datasets/rag-groundedness.jsonl`, kết quả tại `evals/reports/g9-rag.json`):
 - **Retrieval:** `10/10 (100.0%)` | `recall@1=100.0%` | `recall@3=100.0%` | `precision@3=90.5%` | `MRR=1.000` | `abstain_accuracy=100.0%` | metadata đủ `chunk_id + title + updated_date`.
 - **Generation (tách riêng):** `faithfulness_rate=100.0%` | `citation_accuracy=100.0%` | `exact_not_found_compliance=100.0%`.
 - **Kiểm thử code (`tests/test_rag.py`):** exclude `api-contract.md`, truy xuất có dấu/không dấu, filter `doc_type`, abstain `rg-10` vs giữ `rg-07`, conflict resolution theo `updated_date`, stop rule `rag_budget_exhausted`, và phát hiện indirect injection.

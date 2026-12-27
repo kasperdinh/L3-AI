@@ -6,13 +6,14 @@ import json
 import sys
 import tempfile
 from pathlib import Path
-from typing import Any, Dict, List
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-BACKEND_DIR = PROJECT_ROOT / "apps" / "backend"
-REPO_ROOT = PROJECT_ROOT.parent
-if str(BACKEND_DIR) not in sys.path:
-    sys.path.insert(0, str(BACKEND_DIR))
+EVALS_DIR = Path(__file__).resolve().parents[1]
+if str(EVALS_DIR) not in sys.path:
+    sys.path.insert(0, str(EVALS_DIR))
+
+from common import SUBMISSIONS_DIR, ScriptedRouter, bootstrap_paths  # noqa: E402
+
+bootstrap_paths()
 
 from app.config import load_settings  # noqa: E402
 from app.db.repository import SalesRepository  # noqa: E402
@@ -21,40 +22,10 @@ from app.harness.loader import FileLoader  # noqa: E402
 from app.harness.mcp_client import SalesMCPClient  # noqa: E402
 from app.harness.orchestrator import OrchestratorRuntime  # noqa: E402
 from app.harness.permissions import PermissionGate  # noqa: E402
-from app.llm.types import LLMMessage, LLMResponse, ToolCall, ToolSpec, Usage  # noqa: E402
+from app.llm.types import LLMResponse, ToolCall, Usage  # noqa: E402
 from app.models import ChatRequest  # noqa: E402
 
-OUT_PATH = REPO_ROOT / "submissions" / "h01-h02-harness-logs.json"
-
-
-class _ScriptedRouter:
-    def __init__(self, scripts: Dict[str, List[LLMResponse]]) -> None:
-        self.scripts = {k: list(v) for k, v in scripts.items()}
-
-    def get_for_agent(self, agent_name: str, fallback_tier: str = "fast") -> Any:
-        scripts = self.scripts
-
-        class _Client:
-            model = f"mock-{agent_name}"
-
-            def complete(
-                self,
-                system_prompt: str,
-                messages: List[LLMMessage],
-                tools: List[ToolSpec] | None = None,
-                tool_choice: str = "auto",
-                temperature: float = 0.0,
-                max_tokens: int = 1024,
-            ) -> LLMResponse:
-                queue = scripts.get(agent_name, [])
-                if not queue:
-                    return LLMResponse(stop_reason="end_turn", content="OK", usage=Usage(10, 5), model=self.model)
-                resp = queue.pop(0)
-                if not resp.model:
-                    resp.model = self.model
-                return resp
-
-        return _Client()
+OUT_PATH = SUBMISSIONS_DIR / "g8-harness" / "h01-h02-harness-logs.json"
 
 
 def main() -> None:
@@ -137,7 +108,7 @@ def main() -> None:
         ]
 
         # H01 runtime trace: order calls valid get_cart and unauthorized create_order
-        h01_router = _ScriptedRouter(
+        h01_router = ScriptedRouter(
             {
                 "order": [
                     LLMResponse(
@@ -181,7 +152,7 @@ def main() -> None:
         ref_path = size_meta.references[0] if size_meta.references else "references/fit-and-edge-cases.md"
 
         # H02 happy path: Tier 2 load_skill -> Tier 3 read_skill_resource -> recommend_size
-        h02_happy_router = _ScriptedRouter(
+        h02_happy_router = ScriptedRouter(
             {
                 "advisor": [
                     LLMResponse(
@@ -220,7 +191,7 @@ def main() -> None:
         h02_happy_trace = repo.get_trace(h02_happy_resp.trace_id) or {}
 
         # H02 debug failure trace: nonexistent skill + path traversal attempt
-        h02_debug_router = _ScriptedRouter(
+        h02_debug_router = ScriptedRouter(
             {
                 "advisor": [
                     LLMResponse(

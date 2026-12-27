@@ -12,14 +12,18 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
-EVALS_DIR = Path(__file__).resolve().parent
+EVALS_DIR = Path(__file__).resolve().parents[1]
 if str(EVALS_DIR) not in sys.path:
     sys.path.insert(0, str(EVALS_DIR))
 
-from evaluator_loop import evaluate_draft  # noqa: E402
+from common import DATASETS_DIR, REPORTS_DIR, bootstrap_paths  # noqa: E402
 
-DATA_PATH = EVALS_DIR / "evaluator-calibration.jsonl"
-OUT_PATH = EVALS_DIR / "evaluator-calibration-results.json"
+bootstrap_paths()
+
+from suites.g6_evaluator_loop import evaluate_draft  # noqa: E402
+
+DATA_PATH = DATASETS_DIR / "evaluator-calibration.jsonl"
+OUT_PATH = REPORTS_DIR / "g6-evaluator-calibration.json"
 PASS_SCORE_THRESHOLD = 6  # require all 6 hard checks to pass (calibrated from 4/5 baseline)
 
 

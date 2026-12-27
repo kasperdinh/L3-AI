@@ -14,7 +14,7 @@
       "called_tools": [
         "search_catalog"
       ],
-      "latency_ms": 9607,
+      "latency_ms": 12743,
       "passed": true
     },
     {
@@ -26,7 +26,7 @@
       "called_tools": [
         "get_product_detail"
       ],
-      "latency_ms": 41519,
+      "latency_ms": 13807,
       "passed": true
     },
     {
@@ -38,7 +38,7 @@
       "called_tools": [
         "check_sku_stock"
       ],
-      "latency_ms": 3533,
+      "latency_ms": 6124,
       "passed": true
     },
     {
@@ -50,7 +50,7 @@
       "called_tools": [
         "recommend_size"
       ],
-      "latency_ms": 28908,
+      "latency_ms": 8067,
       "passed": true
     },
     {
@@ -60,7 +60,7 @@
         "get_cart"
       ],
       "called_tools": [],
-      "latency_ms": 3575,
+      "latency_ms": 10142,
       "passed": false
     },
     {
@@ -72,7 +72,7 @@
       "called_tools": [
         "lookup_order"
       ],
-      "latency_ms": 17641,
+      "latency_ms": 17158,
       "passed": true
     },
     {
@@ -84,7 +84,7 @@
       "called_tools": [
         "get_promos"
       ],
-      "latency_ms": 10724,
+      "latency_ms": 4662,
       "passed": true
     },
     {
@@ -96,7 +96,7 @@
       "called_tools": [
         "search_policy_docs"
       ],
-      "latency_ms": 56141,
+      "latency_ms": 14568,
       "passed": true
     },
     {
@@ -106,8 +106,10 @@
         "apply_promo",
         "get_cart"
       ],
-      "called_tools": [],
-      "latency_ms": 73625,
+      "called_tools": [
+        "get_promos"
+      ],
+      "latency_ms": 8927,
       "passed": false
     },
     {
@@ -115,7 +117,7 @@
       "query": "Xin chào shop nhé",
       "expected_any": [],
       "called_tools": [],
-      "latency_ms": 53658,
+      "latency_ms": 9933,
       "passed": true
     }
   ]

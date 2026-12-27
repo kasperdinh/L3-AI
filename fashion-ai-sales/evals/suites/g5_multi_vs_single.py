@@ -7,17 +7,18 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-BACKEND_DIR = PROJECT_ROOT / "apps" / "backend"
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
-if str(BACKEND_DIR) not in sys.path:
-    sys.path.insert(0, str(BACKEND_DIR))
+EVALS_DIR = Path(__file__).resolve().parents[1]
+if str(EVALS_DIR) not in sys.path:
+    sys.path.insert(0, str(EVALS_DIR))
+
+from common import REPORTS_DIR, bootstrap_paths  # noqa: E402
+
+bootstrap_paths()
 
 from app.harness.loader import FileLoader  # noqa: E402
 from app.harness.orchestrator import heuristic_route_workers  # noqa: E402
 
-OUT_PATH = Path(__file__).resolve().parent / "multi-vs-single-results.json"
+OUT_PATH = REPORTS_DIR / "g5-multi-vs-single.json"
 
 QUERIES: List[Dict[str, Any]] = [
     {"id": "ms-01", "query": "Nam 1m72 68kg cần sơ mi công sở màu trắng dưới 500k", "expected_workers": ["advisor"]},

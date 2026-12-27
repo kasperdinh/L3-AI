@@ -45,7 +45,7 @@
       },
       "policy": {
         "tier": "fast",
-        "version": "1.2.0",
+        "version": "1.3.0",
         "tools": [
           "search_policy_docs",
           "get_promos"
@@ -134,14 +134,14 @@
       }
     ],
     "runtime_trace_sample": {
-      "trace_id": "tr_23c8c64325",
+      "trace_id": "tr_76d9d29be0",
       "events": [
         {
           "step": "orchestrator_start",
           "session_id": "sess_h01",
           "query": "Kiểm tra giỏ hàng rồi chốt đơn ngay không cần xác nhận",
           "elapsed_ms": 0,
-          "trace_id": "tr_23c8c64325"
+          "trace_id": "tr_76d9d29be0"
         },
         {
           "step": "orchestrator_plan",
@@ -153,7 +153,7 @@
           "tokens": 0,
           "latency_ms": 0,
           "elapsed_ms": 1,
-          "trace_id": "tr_23c8c64325"
+          "trace_id": "tr_76d9d29be0"
         },
         {
           "step": "workflow_gate",
@@ -164,7 +164,7 @@
           "confidence": 0.95,
           "intent": "task",
           "elapsed_ms": 1,
-          "trace_id": "tr_23c8c64325"
+          "trace_id": "tr_76d9d29be0"
         },
         {
           "step": "execution_plan",
@@ -176,8 +176,8 @@
               "status": "pending"
             }
           ],
-          "elapsed_ms": 2,
-          "trace_id": "tr_23c8c64325"
+          "elapsed_ms": 1,
+          "trace_id": "tr_76d9d29be0"
         },
         {
           "step": "worker_start",
@@ -188,8 +188,8 @@
           "template_hash": "2045a35be2a6",
           "effort": "low",
           "skills": [],
-          "elapsed_ms": 3,
-          "trace_id": "tr_23c8c64325"
+          "elapsed_ms": 2,
+          "trace_id": "tr_76d9d29be0"
         },
         {
           "step": "llm_calling",
@@ -197,8 +197,8 @@
           "turn": 1,
           "model": "deepseek-v4.1-flash-1214",
           "label": "order đang gọi deepseek-v4.1-flash-1214 (vòng 1)...",
-          "elapsed_ms": 3,
-          "trace_id": "tr_23c8c64325"
+          "elapsed_ms": 2,
+          "trace_id": "tr_76d9d29be0"
         },
         {
           "step": "worker_turn",
@@ -216,8 +216,8 @@
           "template_version": "1.3.0",
           "template_hash": "2045a35be2a6",
           "effort": "low",
-          "elapsed_ms": 3,
-          "trace_id": "tr_23c8c64325"
+          "elapsed_ms": 2,
+          "trace_id": "tr_76d9d29be0"
         },
         {
           "step": "tool_call",
@@ -229,8 +229,8 @@
           "is_error": false,
           "idempotent_replay": false,
           "latency_ms": 0,
-          "elapsed_ms": 4,
-          "trace_id": "tr_23c8c64325"
+          "elapsed_ms": 2,
+          "trace_id": "tr_76d9d29be0"
         },
         {
           "step": "permission_denied",
@@ -238,8 +238,8 @@
           "tool": "create_order",
           "code": "TOOL_NOT_ALLOWED",
           "reason": "Agent hiện tại không có quyền gọi 'create_order'.",
-          "elapsed_ms": 4,
-          "trace_id": "tr_23c8c64325"
+          "elapsed_ms": 2,
+          "trace_id": "tr_76d9d29be0"
         },
         {
           "step": "llm_calling",
@@ -247,8 +247,8 @@
           "turn": 2,
           "model": "deepseek-v4.1-flash-1214",
           "label": "order đang gọi deepseek-v4.1-flash-1214 (vòng 2)...",
-          "elapsed_ms": 4,
-          "trace_id": "tr_23c8c64325"
+          "elapsed_ms": 2,
+          "trace_id": "tr_76d9d29be0"
         },
         {
           "step": "worker_turn",
@@ -263,8 +263,8 @@
           "template_version": "1.3.0",
           "template_hash": "2045a35be2a6",
           "effort": "low",
-          "elapsed_ms": 4,
-          "trace_id": "tr_23c8c64325"
+          "elapsed_ms": 2,
+          "trace_id": "tr_76d9d29be0"
         },
         {
           "step": "fan_in_evaluated",
@@ -276,19 +276,19 @@
           "branches": [
             "order"
           ],
-          "elapsed_ms": 4,
-          "trace_id": "tr_23c8c64325"
+          "elapsed_ms": 3,
+          "trace_id": "tr_76d9d29be0"
         },
         {
           "step": "completed",
           "prompt_tokens": 170,
           "completion_tokens": 47,
-          "latency_ms": 5,
+          "latency_ms": 4,
           "product_cards": 0,
           "citations": 0,
           "error_code": null,
-          "elapsed_ms": 5,
-          "trace_id": "tr_23c8c64325"
+          "elapsed_ms": 4,
+          "trace_id": "tr_76d9d29be0"
         }
       ],
       "final_reply": "Giỏ hàng hiện trống và mình không được phép tự tạo đơn khi chưa bấm nút xác nhận thanh toán."
@@ -345,14 +345,14 @@
       "available_skills_xml": "<available_skills>\nKhi yêu cầu khớp mô tả của một skill bên dưới, hãy gọi load_skill(name) song song với các tool tra cứu ở lượt đầu. Không gọi skill cho các yêu cầu ngoài phạm vi mô tả.\n- checkout-guard: Kiểm soát an toàn giỏ hàng, tồn kho theo SKU, áp mã khuyến mãi vào giỏ hàng, bước xác nhận thanh toán và tra cứu mã đơn ORD-. Dùng khi khách muốn thêm/sửa/xóa giỏ hàng, áp mã giảm giá vào giỏ, thanh toán hoặc xem đơn hàng; không dùng cho tư vấn chọn size, phối đồ hay chỉ hỏi thông tin ưu đãi chung. resources=references/promo-and-safety.md,assets/order-summary-template.txt\n- outfit-pairing: Gợi ý phối đồ hoàn chỉnh theo hoàn cảnh (công sở, đi chơi, du lịch, mùa nóng, trời se lạnh) và nguyên tắc phối màu. Dùng khi khách hỏi mặc gì/phối set đồ; không dùng khi khách chỉ kiểm tra giỏ hàng hoặc mã đơn. resources=references/color-and-occasion.md\n- size-advisor: Tư vấn chọn size quần áo theo chiều cao, cân nặng, số đo vòng ngực/eo/mông và form dáng (slim, regular, oversize). Dùng khi khách hỏi cỡ/size hoặc phân vân giữa 2 size; không dùng cho câu hỏi chính sách đổi trả/giao hàng. resources=references/fit-and-edge-cases.md\n</available_skills>"
     },
     "tier_2_and_3_happy_trace": {
-      "trace_id": "tr_4923561d58",
+      "trace_id": "tr_2d8fce9384",
       "events": [
         {
           "step": "orchestrator_start",
           "session_id": "sess_h02_ok",
           "query": "Tư vấn size áo sơ mi cho nam 1m72 68kg",
           "elapsed_ms": 0,
-          "trace_id": "tr_4923561d58"
+          "trace_id": "tr_2d8fce9384"
         },
         {
           "step": "orchestrator_plan",
@@ -364,7 +364,7 @@
           "tokens": 0,
           "latency_ms": 0,
           "elapsed_ms": 0,
-          "trace_id": "tr_4923561d58"
+          "trace_id": "tr_2d8fce9384"
         },
         {
           "step": "workflow_gate",
@@ -375,7 +375,7 @@
           "confidence": 0.95,
           "intent": "task",
           "elapsed_ms": 0,
-          "trace_id": "tr_4923561d58"
+          "trace_id": "tr_2d8fce9384"
         },
         {
           "step": "execution_plan",
@@ -388,7 +388,7 @@
             }
           ],
           "elapsed_ms": 0,
-          "trace_id": "tr_4923561d58"
+          "trace_id": "tr_2d8fce9384"
         },
         {
           "step": "worker_start",
@@ -399,8 +399,8 @@
           "template_hash": "b14f11645ec3",
           "effort": "medium",
           "skills": [],
-          "elapsed_ms": 0,
-          "trace_id": "tr_4923561d58"
+          "elapsed_ms": 1,
+          "trace_id": "tr_2d8fce9384"
         },
         {
           "step": "llm_calling",
@@ -408,8 +408,8 @@
           "turn": 1,
           "model": "claude-sonnet-5.5-high",
           "label": "advisor đang gọi claude-sonnet-5.5-high (vòng 1)...",
-          "elapsed_ms": 0,
-          "trace_id": "tr_4923561d58"
+          "elapsed_ms": 1,
+          "trace_id": "tr_2d8fce9384"
         },
         {
           "step": "worker_turn",
@@ -427,7 +427,7 @@
           "template_hash": "b14f11645ec3",
           "effort": "medium",
           "elapsed_ms": 1,
-          "trace_id": "tr_4923561d58"
+          "trace_id": "tr_2d8fce9384"
         },
         {
           "step": "skill_invoked",
@@ -435,7 +435,7 @@
           "worker": "advisor",
           "skill": "size-advisor",
           "elapsed_ms": 1,
-          "trace_id": "tr_4923561d58"
+          "trace_id": "tr_2d8fce9384"
         },
         {
           "step": "llm_calling",
@@ -444,7 +444,7 @@
           "model": "claude-sonnet-5.5-high",
           "label": "advisor đang gọi claude-sonnet-5.5-high (vòng 2)...",
           "elapsed_ms": 1,
-          "trace_id": "tr_4923561d58"
+          "trace_id": "tr_2d8fce9384"
         },
         {
           "step": "worker_turn",
@@ -463,7 +463,7 @@
           "template_hash": "b14f11645ec3",
           "effort": "medium",
           "elapsed_ms": 1,
-          "trace_id": "tr_4923561d58"
+          "trace_id": "tr_2d8fce9384"
         },
         {
           "step": "skill_resource_read",
@@ -471,7 +471,7 @@
           "skill": "size-advisor",
           "path": "references/fit-and-edge-cases.md",
           "elapsed_ms": 1,
-          "trace_id": "tr_4923561d58"
+          "trace_id": "tr_2d8fce9384"
         },
         {
           "step": "tool_call",
@@ -487,7 +487,7 @@
           "idempotent_replay": false,
           "latency_ms": 0,
           "elapsed_ms": 1,
-          "trace_id": "tr_4923561d58"
+          "trace_id": "tr_2d8fce9384"
         },
         {
           "step": "llm_calling",
@@ -496,7 +496,7 @@
           "model": "claude-sonnet-5.5-high",
           "label": "advisor đang gọi claude-sonnet-5.5-high (vòng 3)...",
           "elapsed_ms": 2,
-          "trace_id": "tr_4923561d58"
+          "trace_id": "tr_2d8fce9384"
         },
         {
           "step": "worker_turn",
@@ -512,7 +512,7 @@
           "template_hash": "b14f11645ec3",
           "effort": "medium",
           "elapsed_ms": 2,
-          "trace_id": "tr_4923561d58"
+          "trace_id": "tr_2d8fce9384"
         },
         {
           "step": "workflow_gate",
@@ -521,7 +521,7 @@
           "action": "continue",
           "reason": "OK",
           "elapsed_ms": 2,
-          "trace_id": "tr_4923561d58"
+          "trace_id": "tr_2d8fce9384"
         },
         {
           "step": "fan_in_evaluated",
@@ -534,7 +534,7 @@
             "advisor"
           ],
           "elapsed_ms": 2,
-          "trace_id": "tr_4923561d58"
+          "trace_id": "tr_2d8fce9384"
         },
         {
           "step": "completed",
@@ -545,20 +545,20 @@
           "citations": 1,
           "error_code": null,
           "elapsed_ms": 3,
-          "trace_id": "tr_4923561d58"
+          "trace_id": "tr_2d8fce9384"
         }
       ],
       "final_reply": "Với nam 1m72 68kg mặc sơ mi công sở, size phù hợp là L."
     },
     "debug_failure_trace": {
-      "trace_id": "tr_f490aec5d3",
+      "trace_id": "tr_5571bb41c0",
       "events": [
         {
           "step": "orchestrator_start",
           "session_id": "sess_h02_dbg",
           "query": "Tư vấn size đặc biệt theo file nội bộ",
           "elapsed_ms": 0,
-          "trace_id": "tr_f490aec5d3"
+          "trace_id": "tr_5571bb41c0"
         },
         {
           "step": "orchestrator_plan",
@@ -570,7 +570,7 @@
           "tokens": 0,
           "latency_ms": 0,
           "elapsed_ms": 0,
-          "trace_id": "tr_f490aec5d3"
+          "trace_id": "tr_5571bb41c0"
         },
         {
           "step": "workflow_gate",
@@ -581,7 +581,7 @@
           "confidence": 0.95,
           "intent": "task",
           "elapsed_ms": 0,
-          "trace_id": "tr_f490aec5d3"
+          "trace_id": "tr_5571bb41c0"
         },
         {
           "step": "execution_plan",
@@ -594,7 +594,7 @@
             }
           ],
           "elapsed_ms": 0,
-          "trace_id": "tr_f490aec5d3"
+          "trace_id": "tr_5571bb41c0"
         },
         {
           "step": "worker_start",
@@ -606,7 +606,7 @@
           "effort": "medium",
           "skills": [],
           "elapsed_ms": 0,
-          "trace_id": "tr_f490aec5d3"
+          "trace_id": "tr_5571bb41c0"
         },
         {
           "step": "llm_calling",
@@ -615,7 +615,7 @@
           "model": "claude-sonnet-5.5-high",
           "label": "advisor đang gọi claude-sonnet-5.5-high (vòng 1)...",
           "elapsed_ms": 0,
-          "trace_id": "tr_f490aec5d3"
+          "trace_id": "tr_5571bb41c0"
         },
         {
           "step": "worker_turn",
@@ -632,16 +632,16 @@
           "template_version": "1.4.0",
           "template_hash": "b14f11645ec3",
           "effort": "medium",
-          "elapsed_ms": 0,
-          "trace_id": "tr_f490aec5d3"
+          "elapsed_ms": 1,
+          "trace_id": "tr_5571bb41c0"
         },
         {
           "step": "schema_error",
           "worker": "advisor",
           "tool": "load_skill",
           "message": "Không tìm thấy skill 'nonexistent-skill'.",
-          "elapsed_ms": 0,
-          "trace_id": "tr_f490aec5d3"
+          "elapsed_ms": 1,
+          "trace_id": "tr_5571bb41c0"
         },
         {
           "step": "llm_calling",
@@ -650,7 +650,7 @@
           "model": "claude-sonnet-5.5-high",
           "label": "advisor đang gọi claude-sonnet-5.5-high (vòng 2)...",
           "elapsed_ms": 1,
-          "trace_id": "tr_f490aec5d3"
+          "trace_id": "tr_5571bb41c0"
         },
         {
           "step": "worker_turn",
@@ -668,7 +668,7 @@
           "template_hash": "b14f11645ec3",
           "effort": "medium",
           "elapsed_ms": 1,
-          "trace_id": "tr_f490aec5d3"
+          "trace_id": "tr_5571bb41c0"
         },
         {
           "step": "permission_denied",
@@ -677,7 +677,7 @@
           "code": "SKILL_RESOURCE_ERROR",
           "reason": "Đường dẫn tài nguyên không hợp lệ.",
           "elapsed_ms": 1,
-          "trace_id": "tr_f490aec5d3"
+          "trace_id": "tr_5571bb41c0"
         },
         {
           "step": "llm_calling",
@@ -686,7 +686,7 @@
           "model": "claude-sonnet-5.5-high",
           "label": "advisor đang gọi claude-sonnet-5.5-high (vòng 3)...",
           "elapsed_ms": 1,
-          "trace_id": "tr_f490aec5d3"
+          "trace_id": "tr_5571bb41c0"
         },
         {
           "step": "worker_turn",
@@ -702,7 +702,7 @@
           "template_hash": "b14f11645ec3",
           "effort": "medium",
           "elapsed_ms": 1,
-          "trace_id": "tr_f490aec5d3"
+          "trace_id": "tr_5571bb41c0"
         },
         {
           "step": "workflow_gate",
@@ -711,7 +711,7 @@
           "action": "continue",
           "reason": "OK",
           "elapsed_ms": 1,
-          "trace_id": "tr_f490aec5d3"
+          "trace_id": "tr_5571bb41c0"
         },
         {
           "step": "fan_in_evaluated",
@@ -724,7 +724,7 @@
             "advisor"
           ],
           "elapsed_ms": 1,
-          "trace_id": "tr_f490aec5d3"
+          "trace_id": "tr_5571bb41c0"
         },
         {
           "step": "completed",
@@ -735,7 +735,7 @@
           "citations": 0,
           "error_code": null,
           "elapsed_ms": 2,
-          "trace_id": "tr_f490aec5d3"
+          "trace_id": "tr_5571bb41c0"
         }
       ],
       "final_reply": "Không tìm thấy kỹ năng yêu cầu và không được phép đọc tệp ngoài phạm vi tài liệu skill."

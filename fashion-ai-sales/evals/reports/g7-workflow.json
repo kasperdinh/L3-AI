@@ -7,14 +7,14 @@
       "max_score": 6,
       "avg_output_tokens_est": 46.0,
       "est_output_cost_usd_per_task": 5.1e-05,
-      "p95_merge_latency_ms": 0.27
+      "p95_merge_latency_ms": 0.261
     },
     "parallel_crosscheck_evaluator": {
       "avg_rubric_score": 6.0,
       "max_score": 6,
       "avg_output_tokens_est": 43.25,
       "est_output_cost_usd_per_task": 4.8e-05,
-      "p95_merge_latency_ms": 0.636,
+      "p95_merge_latency_ms": 0.633,
       "duplicates_removed": 4,
       "conflicts_caught": 1,
       "quality_delta_vs_baseline": 0.875,

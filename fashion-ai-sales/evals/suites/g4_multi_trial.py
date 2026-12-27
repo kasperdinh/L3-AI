@@ -11,12 +11,13 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-BACKEND_DIR = PROJECT_ROOT / "apps" / "backend"
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
-if str(BACKEND_DIR) not in sys.path:
-    sys.path.insert(0, str(BACKEND_DIR))
+EVALS_DIR = Path(__file__).resolve().parents[1]
+if str(EVALS_DIR) not in sys.path:
+    sys.path.insert(0, str(EVALS_DIR))
+
+from common import REPORTS_DIR, bootstrap_paths  # noqa: E402
+
+bootstrap_paths()
 
 from app.config import load_settings  # noqa: E402
 from app.db.repository import SalesRepository  # noqa: E402
@@ -26,7 +27,7 @@ from app.harness.orchestrator import OrchestratorRuntime  # noqa: E402
 from app.llm.adapter import TieredLLMRouter  # noqa: E402
 from app.llm.types import LLMMessage  # noqa: E402
 
-OUT_PATH = Path(__file__).resolve().parent / "multi-trial-results.json"
+OUT_PATH = REPORTS_DIR / "g4-multi-trial.json"
 
 CORE_TASKS: List[Dict[str, Any]] = [
     {"id": "mt-01", "query": "Nam 1m72 68kg cần sơ mi trắng ít nhăn dưới 500k", "expected_intent": "task", "expected_workers": ["advisor"]},

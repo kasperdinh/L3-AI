@@ -7,7 +7,7 @@
 ## 2. Definition (`DoD #2`)
 Harness là lớp code điều phối nằm quanh model. Model là phần suy luận và đề xuất hành động; harness quyết định cách yêu cầu được gửi đi, tool nào được phép chạy, giới hạn nào không được vượt qua và toàn bộ bước nào được ghi lại. Giống **test harness** (driver + stubs + runner + reporter) bọc quanh hệ thống cần kiểm thử:
 - **Agent harness** chạy agent trong công việc thật (phục vụ khách ở `fashion-ai-sales`).
-- **Evaluation harness** chạy agent lặp lại trên tập kiểm thử để chấm điểm (`evals/run_eval.py`, `evals/workflow_eval.py`, `evals/harness_eval.py`).
+- **Evaluation harness** chạy agent lặp lại trên tập kiểm thử để chấm điểm (`evals/run_all.py`, `evals/suites/g4_agent_e2e.py`, `evals/suites/g7_workflow.py`, `evals/suites/g8_harness.py`).
 
 Cách harness **tìm, nạp và chạy một skill**:
 1. **Discover (Tier 1):** lúc khởi động, quét thư mục `skills/`, đọc frontmatter (`name`, `description`) và đưa vào khối `<available_skills>` trong system prompt.
@@ -38,7 +38,7 @@ flowchart LR
 | Giới hạn vòng lặp | Dừng theo `stop_reason` (`end_turn`, `tool_use`, `max_tokens`) | `max_turns=6`, `token_budget=60000`, `worker_timeout=45s`, `wall_clock=90s`, phát hiện lặp vô tiến triển |
 | Ghi vết & bộ nhớ | Đề nghị lưu sở thích | Ghi SQLite `traces` (`trace_id`, token, latency, hash prompt) và `session_states` / `user_memories` |
 
-### Cấu hình quyền & giới hạn đã thử (`submissions/h01-h02-harness-logs.json`)
+### Cấu hình quyền & giới hạn đã thử (`submissions/g8-harness/h01-h02-harness-logs.json`)
 - **Giới hạn runtime:** `max_turns=6`, `max_history_messages=12`, `token_budget_per_run=60000`, `worker_timeout_seconds=45`, `wall_clock_limit_seconds=90`, `kill_switch_enabled=false`, `use_mcp_stdio=true`.
 - **Kết quả kiểm thử `PermissionGate`:**
   - `advisor` gọi `search_catalog` → `allow` (`ALLOWED`)
@@ -57,7 +57,7 @@ flowchart LR
     T2 --> T3["Tier 3: On-demand resource<br/>read_skill_resource -> skill_resource_read"]
 ```
 
-Khi một skill chạy sai hoặc không kích hoạt, lần theo 3 mốc log trong `submissions/h01-h02-harness-logs.json`:
+Khi một skill chạy sai hoặc không kích hoạt, lần theo 3 mốc log trong `submissions/g8-harness/h01-h02-harness-logs.json`:
 1. **Có được tìm thấy không (Tier 1)?** Kiểm `tier_1_discovery.available_skills_xml`. Nếu thiếu tên skill, kiểm tra lại frontmatter `SKILL.md` và quy tắc thư mục.
 2. **Có được chọn & nạp không (Tier 2)?** Tìm sự kiện `skill_invoked` (với `mode: "model"` hoặc `"user"`). Nếu model gọi sai tên skill, log ghi `schema_error` trên `load_skill` (như ca `nonexistent-skill` trong log debug).
 3. **Có đọc đúng tài nguyên & đủ quyền không (Tier 3)?** Tìm `skill_resource_read`. Nếu đường dẫn vượt ra ngoài `references/` hoặc `assets/` (như ca `../secret.txt`), harness chặn bằng `permission_denied` (`SKILL_RESOURCE_ERROR`).
@@ -89,6 +89,6 @@ Khi một skill chạy sai hoặc không kích hoạt, lần theo 3 mốc log tr
 **Lý do chọn:** Dự án ưu tiên hiểu sâu cơ chế harness ở quy mô `fashion-ai-sales` (1 node Docker, SQLite, 4 agent, Python 3.9–3.11) nên vòng lặp tự viết giúp kiểm soát 100% quyền, prompt hash, tracing và không phát sinh phụ thuộc hạ tầng. **Ngưỡng chuyển đổi:** nếu cần phân tán nhiều worker node, resume workflow dài ngày (time-travel checkpoint) hoặc chạy mã do AI sinh trong container sandbox động, sẽ chuyển sang LangGraph hoặc Claude Agent SDK.
 
 ## 8. Bằng chứng kèm theo
-- Script tái lập: `fashion-ai-sales/evals/harness_eval.py`
-- Log thật (`H01` quyền/giới hạn + `H02` 3 mức nạp & debug lỗi): `submissions/h01-h02-harness-logs.json`
+- Script tái lập: `fashion-ai-sales/evals/suites/g8_harness.py`
+- Log thật (`H01` quyền/giới hạn + `H02` 3 mức nạp & debug lỗi): `submissions/g8-harness/h01-h02-harness-logs.json`
 - Source code harness: `fashion-ai-sales/apps/backend/app/harness/`

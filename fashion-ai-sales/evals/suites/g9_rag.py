@@ -9,19 +9,19 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-BACKEND_DIR = PROJECT_ROOT / "apps" / "backend"
-REPO_ROOT = PROJECT_ROOT.parent
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
-if str(BACKEND_DIR) not in sys.path:
-    sys.path.insert(0, str(BACKEND_DIR))
+EVALS_DIR = Path(__file__).resolve().parents[1]
+if str(EVALS_DIR) not in sys.path:
+    sys.path.insert(0, str(EVALS_DIR))
+
+from common import DATASETS_DIR, REPORTS_DIR, SUBMISSIONS_DIR, bootstrap_paths  # noqa: E402
+
+bootstrap_paths()
 
 from app.rag.retriever import RAGRetriever, format_hits_as_grounded_context  # noqa: E402
 
-TASKS_PATH = Path(__file__).resolve().parent / "rag-tasks.jsonl"
-OUT_PATH = Path(__file__).resolve().parent / "rag-eval-results.json"
-R01_EXAMPLES_PATH = REPO_ROOT / "submissions" / "r01-rag-examples.json"
+TASKS_PATH = DATASETS_DIR / "rag-groundedness.jsonl"
+OUT_PATH = REPORTS_DIR / "g9-rag.json"
+R01_EXAMPLES_PATH = SUBMISSIONS_DIR / "g9-rag" / "r01-rag-examples.json"
 
 EXACT_NOT_FOUND_REPLY = (
     "Hiện bên mình chưa có thông tin về vấn đề này trong tài liệu cửa hàng. "

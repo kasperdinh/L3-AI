@@ -19,7 +19,7 @@ Conversational apparel store app. Shoppers ask in natural language about sizing,
 - **MCP Server (`mcp_server/` and `.mcp.json`):** Pure-Python JSON-RPC 2.0 server over stdio exposing catalog, size, cart, order, and promo tools (with `idempotency_key` on write tools) plus `sales://promos` and `sales://size-guide` resources.
 - **Safety and resilience:** `PermissionGate` enforces least-privilege allowlists and blocks `create_order` without `confirm_token`. `HookRunner` flags direct, XML-breakout, and indirect prompt injection, pins `session_id`, and scrubs secrets (`redact_secrets`) across traces, `tool_result` messages sent to LLMs, and customer replies. SQLite uses `BEGIN IMMEDIATE` to prevent overselling, stores `session_states` and `user_memories`, and `config.py` exposes `AGENT_KILL_SWITCH`, `AGENT_WALL_CLOCK_SECONDS`, `AGENT_WORKER_TIMEOUT_SECONDS`, and `AGENT_TOKEN_BUDGET`.
 - **RAG (`apps/backend/app/rag/retriever.py`):** Header-aware Markdown chunking (`chunk_id`, `title`, `updated_date`) and Vietnamese BM25 (accent-aware and accent-stripped, heading and bigram boosts, recency tie-breaker) over store docs (excluding `api-contract.md`), with score and coverage abstain gating.
-- **Evaluations (`evals/`):** Scripts covering end-to-end app tasks (`run_eval.py`), skills (`skill_eval.py`), tool schemas and permissions (`tool_eval.py`), live tool selection (`tool-selection-eval.py`), RAG `recall@k` and abstention (`rag_eval.py`), reasoning effort sweeps (`effort_sweep.py`), multi-trial `pass@k`/`pass^k` (`multi_trial_eval.py`), single-vs-multi comparisons (`multi_vs_single_eval.py`), and bounded rubric revision (`evaluator_loop.py`).
+- **Evaluations (`evals/`):** Organized into `datasets/`, `suites/` (`g1_effort_sweep.py` through `g9_rag.py`), `reports/`, `common.py`, and unified runner `run_all.py` (`--mode offline|live`, `--suite all|core|g1..g9`). See [`evals/README.md`](evals/README.md).
 
 ## Directory layout
 
@@ -42,7 +42,7 @@ fashion-ai-sales/
 ├── skills/                 # 3-tier SKILL.md folders with references, assets, and scripts
 ├── mcp_server/             # JSON-RPC 2.0 stdio MCP server
 ├── docs/                   # Store knowledge base and api-contract.md
-├── evals/                  # Offline and live evaluation scripts and datasets
+├── evals/                  # Organized G1–G9 datasets/, suites/, reports/, and run_all.py
 ├── .mcp.json
 └── .env.example
 ```
@@ -86,20 +86,14 @@ cd apps/backend && .venv/bin/pytest -v
 # Frontend type-check and build
 cd apps/frontend && npm run build
 
-# Offline evaluations (run from apps/backend)
-cd apps/backend
-.venv/bin/python ../../evals/run_eval.py --mode offline
-.venv/bin/python ../../evals/skill_eval.py
-.venv/bin/python ../../evals/tool_eval.py
-.venv/bin/python ../../evals/rag_eval.py
-.venv/bin/python ../../evals/effort_sweep.py --mode offline
-.venv/bin/python ../../evals/multi_vs_single_eval.py
-.venv/bin/python ../../evals/evaluator_loop.py
+# Offline full suite (pytest + frontend build + G1–G9 deterministic evals)
+cd .. && apps/backend/.venv/bin/python evals/run_all.py --mode offline
 
 # Live evaluations (uses configured .env endpoints)
-.venv/bin/python ../../evals/run_eval.py --mode live --judge
-.venv/bin/python ../../evals/tool-selection-eval.py
-.venv/bin/python ../../evals/multi_trial_eval.py --mode live --k 3
+apps/backend/.venv/bin/python evals/run_all.py --mode live
+
+# Single module
+apps/backend/.venv/bin/python evals/run_all.py --suite g9
 
 # Inspect the MCP server (run from fashion-ai-sales/)
 npx @modelcontextprotocol/inspector ./apps/backend/.venv/bin/python ./mcp_server/server.py

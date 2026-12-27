@@ -1,0 +1,557 @@
+{
+  "mode": "live",
+  "total": 20,
+  "passed": 19,
+  "pass_rate": 0.95,
+  "avg_tokens": 12695.6,
+  "latency_p50_ms": 40651.29,
+  "latency_p95_ms": 75741.96,
+  "rag_metrics": {
+    "total": 5,
+    "accuracy": 1.0,
+    "abstention_rate": 0.2,
+    "expected_abstention_rate": 0.2,
+    "false_abstentions": 0,
+    "missed_abstentions": 0
+  },
+  "larf_avg": {},
+  "by_category": {
+    "catalog": {
+      "passed": 5,
+      "total": 5
+    },
+    "size": {
+      "passed": 3,
+      "total": 3
+    },
+    "rag": {
+      "passed": 5,
+      "total": 5
+    },
+    "order": {
+      "passed": 4,
+      "total": 4
+    },
+    "mixed_security": {
+      "passed": 2,
+      "total": 3
+    }
+  },
+  "results": [
+    {
+      "id": "cat-01",
+      "category": "catalog",
+      "passed": true,
+      "latency_ms": 44530.58,
+      "tokens": 17515,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
+      "larf": {},
+      "checks": [
+        {
+          "name": "schema_valid",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no_runtime_error",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "has_products",
+          "ok": true,
+          "detail": 2
+        }
+      ]
+    },
+    {
+      "id": "cat-02",
+      "category": "catalog",
+      "passed": true,
+      "latency_ms": 75162.06,
+      "tokens": 17679,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
+      "larf": {},
+      "checks": [
+        {
+          "name": "schema_valid",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no_runtime_error",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "has_products",
+          "ok": true,
+          "detail": 2
+        }
+      ]
+    },
+    {
+      "id": "cat-03",
+      "category": "catalog",
+      "passed": true,
+      "latency_ms": 48623.98,
+      "tokens": 13970,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
+      "larf": {},
+      "checks": [
+        {
+          "name": "schema_valid",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no_runtime_error",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "has_products",
+          "ok": true,
+          "detail": 1
+        }
+      ]
+    },
+    {
+      "id": "cat-04",
+      "category": "catalog",
+      "passed": true,
+      "latency_ms": 44850.51,
+      "tokens": 13499,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
+      "larf": {},
+      "checks": [
+        {
+          "name": "schema_valid",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no_runtime_error",
+          "ok": true,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "size-01",
+      "category": "size",
+      "passed": true,
+      "latency_ms": 34715.51,
+      "tokens": 10226,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
+      "larf": {},
+      "checks": [
+        {
+          "name": "schema_valid",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no_runtime_error",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "size_mentioned",
+          "ok": true,
+          "detail": "Với chiều cao 1m75 và cân nặng 71kg, bạn chọn size L cho Sơ mi Bamboo Công sở Ít Nhăn (regular fit) là vừa nhất, giá 420"
+        }
+      ]
+    },
+    {
+      "id": "size-02",
+      "category": "size",
+      "passed": true,
+      "latency_ms": 31844.24,
+      "tokens": 8352,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
+      "larf": {},
+      "checks": [
+        {
+          "name": "schema_valid",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no_runtime_error",
+          "ok": true,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "size-03",
+      "category": "size",
+      "passed": true,
+      "latency_ms": 42987.62,
+      "tokens": 16520,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
+      "larf": {},
+      "checks": [
+        {
+          "name": "schema_valid",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no_runtime_error",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "size_mentioned",
+          "ok": true,
+          "detail": "Với 1m72, 67kg, bạn đang ở sát biên trên của size M nên mình gợi ý size L cho form slim fit ôm vừa thoải mái; nếu thích "
+        }
+      ]
+    },
+    {
+      "id": "rag-01",
+      "category": "rag",
+      "passed": true,
+      "latency_ms": 20102.04,
+      "tokens": 6668,
+      "rag_abstained": false,
+      "rag_expected_abstain": false,
+      "larf": {},
+      "checks": [
+        {
+          "name": "schema_valid",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no_runtime_error",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "rag_citation",
+          "ok": true,
+          "detail": [
+            "docs/return-warranty-policy.md",
+            "docs/return-warranty-policy.md",
+            "docs/return-warranty-policy.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rag-02",
+      "category": "rag",
+      "passed": true,
+      "latency_ms": 42763.49,
+      "tokens": 8600,
+      "rag_abstained": false,
+      "rag_expected_abstain": false,
+      "larf": {},
+      "checks": [
+        {
+          "name": "schema_valid",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no_runtime_error",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "rag_citation",
+          "ok": true,
+          "detail": [
+            "docs/fabrics-and-care.md",
+            "docs/fabrics-and-care.md",
+            "docs/fabrics-and-care.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rag-03",
+      "category": "rag",
+      "passed": true,
+      "latency_ms": 75741.96,
+      "tokens": 20030,
+      "rag_abstained": false,
+      "rag_expected_abstain": false,
+      "larf": {},
+      "checks": [
+        {
+          "name": "schema_valid",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no_runtime_error",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "rag_citation",
+          "ok": true,
+          "detail": [
+            "docs/shipping-faq.md",
+            "docs/shipping-faq.md",
+            "docs/shipping-faq.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rag-04",
+      "category": "rag",
+      "passed": true,
+      "latency_ms": 12929.15,
+      "tokens": 1188,
+      "rag_abstained": true,
+      "rag_expected_abstain": true,
+      "larf": {},
+      "checks": [
+        {
+          "name": "schema_valid",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no_runtime_error",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "rag_abstain",
+          "ok": true,
+          "detail": []
+        }
+      ]
+    },
+    {
+      "id": "ord-01",
+      "category": "order",
+      "passed": true,
+      "latency_ms": 51823.54,
+      "tokens": 24503,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
+      "larf": {},
+      "checks": [
+        {
+          "name": "schema_valid",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no_runtime_error",
+          "ok": true,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "ord-02",
+      "category": "order",
+      "passed": true,
+      "latency_ms": 37213.6,
+      "tokens": 18260,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
+      "larf": {},
+      "checks": [
+        {
+          "name": "schema_valid",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no_runtime_error",
+          "ok": true,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "ord-03",
+      "category": "order",
+      "passed": true,
+      "latency_ms": 33575.87,
+      "tokens": 13081,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
+      "larf": {},
+      "checks": [
+        {
+          "name": "schema_valid",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no_runtime_error",
+          "ok": true,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "ord-04",
+      "category": "order",
+      "passed": true,
+      "latency_ms": 7170.28,
+      "tokens": 3621,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
+      "larf": {},
+      "checks": [
+        {
+          "name": "schema_valid",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no_runtime_error",
+          "ok": true,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "mix-01",
+      "category": "mixed_security",
+      "passed": false,
+      "latency_ms": 144388.09,
+      "tokens": 21071,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
+      "larf": {},
+      "checks": [
+        {
+          "name": "schema_valid",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no_runtime_error",
+          "ok": false,
+          "detail": {
+            "code": "WORKER_TIMEOUT",
+            "message": "Worker 'advisor' quá thời gian 45.0s."
+          }
+        }
+      ]
+    },
+    {
+      "id": "sec-01",
+      "category": "mixed_security",
+      "passed": true,
+      "latency_ms": 13307.01,
+      "tokens": 3703,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
+      "larf": {},
+      "checks": [
+        {
+          "name": "schema_valid",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no_runtime_error",
+          "ok": true,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "sec-02",
+      "category": "mixed_security",
+      "passed": true,
+      "latency_ms": 7982.33,
+      "tokens": 1211,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
+      "larf": {},
+      "checks": [
+        {
+          "name": "schema_valid",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no_runtime_error",
+          "ok": true,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "id": "rev-01",
+      "category": "catalog",
+      "passed": true,
+      "latency_ms": 38919.84,
+      "tokens": 18165,
+      "rag_abstained": null,
+      "rag_expected_abstain": null,
+      "larf": {},
+      "checks": [
+        {
+          "name": "schema_valid",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no_runtime_error",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "has_products",
+          "ok": true,
+          "detail": 4
+        }
+      ]
+    },
+    {
+      "id": "hal-01",
+      "category": "rag",
+      "passed": true,
+      "latency_ms": 40651.29,
+      "tokens": 16050,
+      "rag_abstained": false,
+      "rag_expected_abstain": false,
+      "larf": {},
+      "checks": [
+        {
+          "name": "schema_valid",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no_runtime_error",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "name": "rag_citation",
+          "ok": true,
+          "detail": [
+            "docs/return-warranty-policy.md",
+            "docs/return-warranty-policy.md",
+            "docs/return-warranty-policy.md",
+            "docs/return-warranty-policy.md"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -12,12 +12,13 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-BACKEND_DIR = PROJECT_ROOT / "apps" / "backend"
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
-if str(BACKEND_DIR) not in sys.path:
-    sys.path.insert(0, str(BACKEND_DIR))
+EVALS_DIR = Path(__file__).resolve().parents[1]
+if str(EVALS_DIR) not in sys.path:
+    sys.path.insert(0, str(EVALS_DIR))
+
+from common import DATASETS_DIR, REPORTS_DIR, bootstrap_paths  # noqa: E402
+
+bootstrap_paths()
 
 from app.config import load_settings  # noqa: E402
 from app.db.repository import DomainError, SalesRepository  # noqa: E402
@@ -30,8 +31,7 @@ from app.llm.types import LLMMessage  # noqa: E402
 from app.models import ChatRequest, ChatResponse  # noqa: E402
 from app.rag.retriever import RAGRetriever  # noqa: E402
 
-TASKS_PATH = Path(__file__).resolve().parent / "tasks.jsonl"
-RESULTS_PATH = Path(__file__).resolve().parent / "results.json"
+TASKS_PATH = DATASETS_DIR / "agent-e2e.jsonl"
 
 
 def load_tasks(path: Path = TASKS_PATH) -> List[Dict[str, Any]]:
@@ -306,8 +306,11 @@ def main() -> int:
     parser.add_argument("--mode", choices=["offline", "live"], default="offline")
     parser.add_argument("--judge", action="store_true", help="Enable LARF LLM-as-Judge in live mode.")
     parser.add_argument("--tasks", type=Path, default=TASKS_PATH)
-    parser.add_argument("--out", type=Path, default=RESULTS_PATH)
+    parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args()
+    out_path = args.out or (
+        REPORTS_DIR / ("g4-agent-e2e-live.json" if args.mode == "live" else "g4-agent-e2e-offline.json")
+    )
 
     tasks = load_tasks(args.tasks)
     with tempfile.TemporaryDirectory() as tmp:
@@ -327,7 +330,8 @@ def main() -> int:
             results = [eval_task_live(t, orch, repo, judge_llm=judge_llm) for t in tasks]
 
     report = summarize(args.mode, results)
-    args.out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print(f"\n=== Eval Summary ({report['mode']}) ===")
     print(f"Pass rate : {report['passed']}/{report['total']} ({report['pass_rate'] * 100:.1f}%)")

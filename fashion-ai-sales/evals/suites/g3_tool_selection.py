@@ -8,12 +8,13 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-BACKEND_DIR = PROJECT_ROOT / "apps" / "backend"
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
-if str(BACKEND_DIR) not in sys.path:
-    sys.path.insert(0, str(BACKEND_DIR))
+EVALS_DIR = Path(__file__).resolve().parents[1]
+if str(EVALS_DIR) not in sys.path:
+    sys.path.insert(0, str(EVALS_DIR))
+
+from common import REPORTS_DIR, bootstrap_paths  # noqa: E402
+
+bootstrap_paths()
 
 from app.config import load_settings  # noqa: E402
 from app.harness.orchestrator import POLICY_DOCS_TOOL_SPEC  # noqa: E402
@@ -21,7 +22,7 @@ from app.llm.adapter import TieredLLMRouter  # noqa: E402
 from app.llm.types import LLMMessage, ToolSpec  # noqa: E402
 from mcp_server.schemas import MCP_TOOLS  # noqa: E402
 
-OUT_PATH = Path(__file__).resolve().parent / "tool-selection-results.json"
+OUT_PATH = REPORTS_DIR / "g3-tool-selection.json"
 
 LABELED_QUERIES: List[Dict[str, Any]] = [
     {"id": "ts-01", "query": "Tìm áo sơ mi trắng công sở dưới 500k", "expected_any": ["search_catalog"]},
