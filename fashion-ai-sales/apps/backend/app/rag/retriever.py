@@ -28,12 +28,26 @@ def strip_accents(text: str) -> str:
 
 
 def tokenize_vi(text: str) -> List[str]:
-    clean = strip_accents(text.lower())
+    # Strip accented auxiliary verb "có" before accent removal so "cổ" (collar) and "co" (stretch) stay intact
+    pre_clean = re.sub(r"\bcó\b", " ", text.lower())
+    clean = strip_accents(pre_clean)
     raw_tokens = re.findall(r"[a-z0-9]+", clean)
     tokens = [t for t in raw_tokens if len(t) > 1 and t not in VI_STOPWORDS]
     # Add bigrams for stronger Vietnamese compound-word matching (e.g. "doi tra", "bao hanh")
     bigrams = [f"{tokens[i]}_{tokens[i + 1]}" for i in range(len(tokens) - 1)]
     return tokens + bigrams
+
+
+def format_hits_as_grounded_context(hits: List[Dict[str, Any]]) -> str:
+    """Render retrieved chunks with explicit id, title, and updated_date metadata (PE 15)."""
+    blocks: List[str] = []
+    for h in hits:
+        header = (
+            f"[{h.get('chunk_id', '')} | {h.get('title', '')} | "
+            f"updated_date={h.get('updated_date', '')} | source={h.get('source', '')}]"
+        )
+        blocks.append(f"{header}\n{h.get('content', '').strip()}")
+    return "\n\n---\n\n".join(blocks)
 
 
 @dataclass(frozen=True)
@@ -95,7 +109,7 @@ class RAGRetriever:
         docs_dir: Path = DOCS_DIR,
         min_score_threshold: float = 3.0,
         min_keyword_overlap: int = 1,
-        min_coverage_ratio: float = 0.35,
+        min_coverage_ratio: float = 0.45,
     ) -> None:
         self.docs_dir = Path(docs_dir)
         self.min_score_threshold = min_score_threshold

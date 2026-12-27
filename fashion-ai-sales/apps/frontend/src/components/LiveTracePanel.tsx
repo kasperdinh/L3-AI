@@ -252,6 +252,12 @@ function describeStep(ev: TraceStepEvent): StepMeta {
         title: `Chấm gộp: ${String(ev.score ?? 0)}/${String(ev.max_score ?? 6)}`,
         detail: `lọc trùng=${String(ev.deduplicated_lines ?? 0)} · xung đột=${Array.isArray(ev.conflicts) ? ev.conflicts.length : 0}`,
       };
+    case 'rag_budget_exhausted':
+      return {
+        tag: 'RAG STOP',
+        tone: 'tone-amber',
+        title: `Chạm giới hạn tra cứu tài liệu (${String(ev.max_searches ?? 3)} lượt)`,
+      };
     case 'completed':
       return {
         tag: 'DONE',

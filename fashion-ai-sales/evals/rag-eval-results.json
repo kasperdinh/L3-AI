@@ -1,13 +1,29 @@
 {
   "total": 10,
-  "passed": 9,
-  "accuracy": 0.9,
+  "passed": 10,
+  "accuracy": 1.0,
+  "retrieval_metrics": {
+    "recall_at_1": 1,
+    "recall_at_3": 1,
+    "precision_at_3": 0.9048,
+    "mrr": 1.0,
+    "abstention_rate": 0.3,
+    "expected_abstention_rate": 0.3,
+    "abstain_accuracy": 1.0,
+    "chunk_metadata_complete": true
+  },
+  "generation_metrics": {
+    "faithfulness_rate": 1,
+    "citation_accuracy": 1,
+    "exact_not_found_compliance": 1,
+    "exact_not_found_wording": "Hiện bên mình chưa có thông tin về vấn đề này trong tài liệu cửa hàng. Bạn liên hệ trực tiếp cửa hàng để được hỗ trợ thêm nhé."
+  },
   "recall_at_1": 1,
   "recall_at_3": 1,
   "mrr": 1.0,
-  "abstention_rate": 0.2,
+  "abstention_rate": 0.3,
   "expected_abstention_rate": 0.3,
-  "abstain_accuracy": 0.9,
+  "abstain_accuracy": 1.0,
   "chunk_metadata_complete": true,
   "details": [
     {
@@ -22,7 +38,11 @@
       ],
       "recall_at_1": 1,
       "recall_at_3": 1,
+      "precision_at_3": 1.0,
       "reciprocal_rank": 1.0,
+      "faithfulness_ok": true,
+      "citation_accuracy_ok": true,
+      "exact_not_found_ok": null,
       "passed": true
     },
     {
@@ -37,7 +57,11 @@
       ],
       "recall_at_1": 1,
       "recall_at_3": 1,
+      "precision_at_3": 1.0,
       "reciprocal_rank": 1.0,
+      "faithfulness_ok": true,
+      "citation_accuracy_ok": true,
+      "exact_not_found_ok": null,
       "passed": true
     },
     {
@@ -52,7 +76,11 @@
       ],
       "recall_at_1": 1,
       "recall_at_3": 1,
+      "precision_at_3": 0.6667,
       "reciprocal_rank": 1.0,
+      "faithfulness_ok": true,
+      "citation_accuracy_ok": true,
+      "exact_not_found_ok": null,
       "passed": true
     },
     {
@@ -67,7 +95,11 @@
       ],
       "recall_at_1": 1,
       "recall_at_3": 1,
+      "precision_at_3": 1.0,
       "reciprocal_rank": 1.0,
+      "faithfulness_ok": true,
+      "citation_accuracy_ok": true,
+      "exact_not_found_ok": null,
       "passed": true
     },
     {
@@ -82,7 +114,11 @@
       ],
       "recall_at_1": 1,
       "recall_at_3": 1,
+      "precision_at_3": 1.0,
       "reciprocal_rank": 1.0,
+      "faithfulness_ok": true,
+      "citation_accuracy_ok": true,
+      "exact_not_found_ok": null,
       "passed": true
     },
     {
@@ -97,7 +133,11 @@
       ],
       "recall_at_1": 1,
       "recall_at_3": 1,
+      "precision_at_3": 0.6667,
       "reciprocal_rank": 1.0,
+      "faithfulness_ok": true,
+      "citation_accuracy_ok": true,
+      "exact_not_found_ok": null,
       "passed": true
     },
     {
@@ -112,7 +152,11 @@
       ],
       "recall_at_1": 1,
       "recall_at_3": 1,
+      "precision_at_3": 1.0,
       "reciprocal_rank": 1.0,
+      "faithfulness_ok": true,
+      "citation_accuracy_ok": true,
+      "exact_not_found_ok": null,
       "passed": true
     },
     {
@@ -123,7 +167,11 @@
       "sources": [],
       "recall_at_1": null,
       "recall_at_3": null,
+      "precision_at_3": null,
       "reciprocal_rank": null,
+      "faithfulness_ok": true,
+      "citation_accuracy_ok": true,
+      "exact_not_found_ok": true,
       "passed": true
     },
     {
@@ -134,23 +182,27 @@
       "sources": [],
       "recall_at_1": null,
       "recall_at_3": null,
+      "precision_at_3": null,
       "reciprocal_rank": null,
+      "faithfulness_ok": true,
+      "citation_accuracy_ok": true,
+      "exact_not_found_ok": true,
       "passed": true
     },
     {
       "id": "rg-10",
       "expected_source": null,
       "expected_abstain": true,
-      "actual_abstain": false,
-      "sources": [
-        "docs/styling-tips.md",
-        "docs/styling-tips.md",
-        "docs/fabrics-and-care.md"
-      ],
+      "actual_abstain": true,
+      "sources": [],
       "recall_at_1": null,
       "recall_at_3": null,
+      "precision_at_3": null,
       "reciprocal_rank": null,
-      "passed": false
+      "faithfulness_ok": true,
+      "citation_accuracy_ok": true,
+      "exact_not_found_ok": true,
+      "passed": true
     }
   ]
 }

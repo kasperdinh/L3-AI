@@ -1,0 +1,71 @@
+{
+  "module": "G9-R01",
+  "description": "3 grounded RAG answers with chunk_id/title/updated_date citations + 1 unanswerable abstain example.",
+  "corpus_chunks": 23,
+  "examples": [
+    {
+      "id": "rg-01",
+      "query": "Chính sách đổi trả trong bao nhiêu ngày?",
+      "abstain": false,
+      "top_score": 24.2908,
+      "coverage": 1.0,
+      "retrieved_context_preview": "[return-warranty-policy#1 | Chính sách đổi trả và bảo hành | updated_date=2026-12-23 | source=docs/return-warranty-policy.md]\n- Thời hạn: **14 ngày** kể từ ngày nhận hàng.\n- Sản phẩm còn nguyên tem mác, chưa qua sử dụng, chưa giặt tẩy và không có mùi lạ.\n- Có mã đơn hàng (`order_id`) để đối chiếu trên hệ thống.\n\n---\n\n[return-warranty-policy#3 | Chính sách đổi trả và bảo hành | updated_date=2026-12-23 | source=docs/return-warranty-policy.md]\n1. Khách hàng cung cấp `order_id` và lý do đổi trả.\n2. Cửa hàng xác nhận tình trạng sản phẩm và tồn kho biến thể cần đổi trong vòng 24 giờ làm việc.\n3. Gửi sản phẩm mới hoặc hoàn tiền trong vòng **3–5 ngày làm việc** sau khi nhận lại hàng hoàn.",
+      "reply": "Theo Chính sách đổi trả và bảo hành (cập nhật 2026-12-23): Thời hạn: **14 ngày** kể từ ngày nhận hàng.",
+      "citations": [
+        {
+          "chunk_id": "return-warranty-policy#1",
+          "source": "docs/return-warranty-policy.md",
+          "title": "Chính sách đổi trả và bảo hành",
+          "section": "1. Điều kiện đổi trả trong 14 ngày",
+          "updated_date": "2026-12-23"
+        }
+      ]
+    },
+    {
+      "id": "rg-03",
+      "query": "Phí giao hàng và điều kiện freeship là gì?",
+      "abstain": false,
+      "top_score": 15.6376,
+      "coverage": 0.667,
+      "retrieved_context_preview": "[shipping-faq#1 | Giao hàng, phí vận chuyển và câu hỏi thường gặp | updated_date=2026-12-23 | source=docs/shipping-faq.md]\n- Nội thành TP.HCM & Hà Nội: **1–2 ngày làm việc**.\n- Các tỉnh thành khác: **3–5 ngày làm việc**.\n\n---\n\n[return-warranty-policy#1 | Chính sách đổi trả và bảo hành | updated_date=2026-12-23 | source=docs/return-warranty-policy.md]\n- Thời hạn: **14 ngày** kể từ ngày nhận hàng.\n- Sản phẩm còn nguyên tem mác, chưa qua sử dụng, chưa giặt tẩy và không có mùi lạ.\n- Có mã đơn hàng (`order_id`) để đối chiếu trên hệ thống.",
+      "reply": "Theo Giao hàng, phí vận chuyển và câu hỏi thường gặp (cập nhật 2026-12-23): Nội thành TP.HCM & Hà Nội: **1–2 ngày làm việc**.",
+      "citations": [
+        {
+          "chunk_id": "shipping-faq#1",
+          "source": "docs/shipping-faq.md",
+          "title": "Giao hàng, phí vận chuyển và câu hỏi thường gặp",
+          "section": "1. Thời gian giao hàng dự kiến",
+          "updated_date": "2026-12-23"
+        }
+      ]
+    },
+    {
+      "id": "rg-04",
+      "query": "Áo linen giặt máy được không và cách bảo quản thế nào?",
+      "abstain": false,
+      "top_score": 11.9512,
+      "coverage": 0.571,
+      "retrieved_context_preview": "[fabrics-and-care#2 | Chất liệu và hướng dẫn bảo quản | updated_date=2026-12-23 | source=docs/fabrics-and-care.md]\n- **Đặc tính:** Thoáng khí, giữ form tốt, ít nhăn, nhanh khô, bền màu sau nhiều lần giặt.\n- **Phù hợp:** Sơ mi công sở, quần tây, trang phục đi làm cả ngày.\n- **Bảo quản:** Giặt máy chế độ nhẹ, giũ phẳng trước khi phơi, ủi nhiệt thấp đến trung bình.\n\n---\n\n[fabrics-and-care#3 | Chất liệu và hướng dẫn bảo quản | updated_date=2026-12-23 | source=docs/fabrics-and-care.md]\n- **Đặc tính:** Cực kỳ thoáng mát, nhẹ, tạo vẻ tự nhiên phóng khoáng; nhăn nhẹ tự nhiên.\n- **Phù hợp:** Mùa hè, du lịch, đi chơi cuối tuần.\n- **Bảo quản:** Giặt tay hoặc túi giặt ở nhiệt độ thấp, không vắt mạnh, phơi râm tránh nắng gắt.",
+      "reply": "Theo Chất liệu và hướng dẫn bảo quản (cập nhật 2026-12-23): Đặc tính:** Thoáng khí, giữ form tốt, ít nhăn, nhanh khô, bền màu sau nhiều lần giặt.",
+      "citations": [
+        {
+          "chunk_id": "fabrics-and-care#2",
+          "source": "docs/fabrics-and-care.md",
+          "title": "Chất liệu và hướng dẫn bảo quản",
+          "section": "2. Cotton pha Polyester / Bamboo (Ít nhăn)",
+          "updated_date": "2026-12-23"
+        }
+      ]
+    },
+    {
+      "id": "rg-10",
+      "query": "Thời tiết hôm nay ở Tokyo bao nhiêu độ?",
+      "abstain": true,
+      "top_score": 10.405,
+      "coverage": 0.429,
+      "retrieved_context_preview": "",
+      "reply": "Hiện bên mình chưa có thông tin về vấn đề này trong tài liệu cửa hàng. Bạn liên hệ trực tiếp cửa hàng để được hỗ trợ thêm nhé.",
+      "citations": []
+    }
+  ]
+}

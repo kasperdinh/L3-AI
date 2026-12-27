@@ -17,8 +17,4 @@ Xem tài liệu đầy đủ (sơ đồ 8 thành phần, Concept/Definition/Appl
 
 ## 3. G9 · RAG (`R01–R02`, `PE 14`, `PE 15`, `AG 17`)
 
-- **Định nghĩa:** RAG là quy trình **Retrieve → Augment → Generate** trên kho tri thức ngoài (ở đây là 5 file markdown trong `fashion-ai-sales/docs/`, loại trừ `api-contract.md` và tách biệt `submissions/`).
-- **Long context vs Retrieval (`PE 14`):** với 5 file nhỏ có thể nhét thẳng vào context, nhưng vẫn chọn **BM25 Retrieval** để: (1) giữ chi phí token/call thấp (cần thiết trên gateway tốn token overhead), (2) giảm bề mặt prompt injection & nhiễu, (3) có `citations` + `chunk_id` + `abstain` tường minh, và (4) dễ mở rộng sang Hybrid Search khi kho tài liệu lớn.
-- **Metadata & Conflict resolution (`PE 15`):** mỗi chunk trong `retriever.py` giữ `chunk_id`, `source`, `title`, `section`, `doc_type`, **`updated_date`** (`YYYY-MM-DD`); tie-break ưu tiên tài liệu mới nhất (`prefer_recent`). `policy/AGENT.md` áp dụng quote-first và mẫu từ chối rõ khi `abstain=true`.
-- **Stop rule cho agentic RAG (`AG 17`):** dừng khi thu thập được `>= 2` nguồn liên quan cho câu hỏi đa chủ đề hoặc chạm giới hạn `max_turns` / search budget.
-- **Groundedness evaluation (`R02`):** `evals/rag_eval.py` (10 câu `evals/rag-tasks.jsonl` → `evals/rag-eval-results.json`) đo **`recall@1`**, **`recall@3`**, **`MRR`**, **`abstention_rate`**, **`abstain_accuracy`**, và kiểm tra đủ `chunk_id + title + updated_date`.
+Xem tài liệu đầy đủ (pipeline Mermaid, Concept/Definition/Apply when/Case study R01 & R02, bảng `PE 15`, Long Context vs Retrieval `PE 14`, stop rule `AG 17` và số liệu đánh giá tách 2 tầng) tại `submissions/g9-rag.md`, 3 câu trả lời có trích nguồn tại `submissions/r01-rag-examples.json`, và kết quả đánh giá `10/10` tại `fashion-ai-sales/evals/rag-eval-results.json`.
