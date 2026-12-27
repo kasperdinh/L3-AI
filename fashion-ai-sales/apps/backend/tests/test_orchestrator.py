@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -484,10 +485,12 @@ def test_role_spoofing_flag_detected() -> None:
 
 
 def test_orchestrator_accepts_empty_worker_plan(tmp_path: Path) -> None:
+    from dataclasses import replace
+
     db_path = tmp_path / "empty_plan.db"
     seed_database(db_path)
     repo = SalesRepository(db_path)
-    settings = load_settings(db_path_override=db_path)
+    settings = replace(load_settings(db_path_override=db_path), heuristic_first_routing=False)
     mcp = SalesMCPClient(repo, use_stdio=False)
 
     assert OrchestratorRuntime._parse_worker_plan('{"workers": []}') == []
@@ -681,7 +684,7 @@ def test_versioned_templates_strict_render_escape_and_hash_logging(tmp_path: Pat
     assert tr_ce is not None
     plan_ev = next(e for e in tr_ce["events"] if e["step"] == "orchestrator_plan")
     assert plan_ev["template_id"] == "orchestrator_router"
-    assert plan_ev["template_version"] == "1.1.0"
+    assert plan_ev["template_version"] == "1.3.0"
     assert len(plan_ev["template_hash"]) == 12
 
     r_pol = orch.handle_chat(ChatRequest(session_id="sess_pol", message="Chính sách đổi trả thế nào?"))
@@ -693,6 +696,80 @@ def test_versioned_templates_strict_render_escape_and_hash_logging(tmp_path: Pat
     assert ws["template_id"] == "policy_rag"
     assert ws["effort"] == "medium"
     assert any(e["step"] == "reasoning_trace" for e in tr_pol["events"])
+
+
+def test_multiturn_followup_passes_history_and_auto_compacts_context(tmp_path: Path) -> None:
+    from dataclasses import replace
+    from app.harness.orchestrator import auto_compact_messages
+
+    # 1. auto_compact_messages keeps trailing tool_use/tool pair intact while shrinking context
+    long_msgs = [
+        LLMMessage(role="user", content="hội thoại cũ " + ("a" * 3000)),
+        LLMMessage(role="assistant", content="trả lời cũ " + ("b" * 3000)),
+        LLMMessage(role="user", content="hỏi giữa " + ("c" * 3000)),
+        LLMMessage(role="assistant", content="đáp giữa " + ("d" * 3000)),
+        LLMMessage(role="user", content="tìm áo"),
+        LLMMessage(role="assistant", content="", tool_calls=[ToolCall(id="t1", name="search_catalog", arguments={})]),
+        LLMMessage(role="tool", tool_call_id="t1", tool_name="search_catalog", content='{"items": []}'),
+    ]
+    compacted, did_compact, before_c, after_c = auto_compact_messages(long_msgs, max_chars=4000)
+    assert did_compact is True
+    assert after_c < before_c
+    assert compacted[0].content.startswith("[Tóm tắt ngữ cảnh cũ")
+    assert compacted[-2].role == "assistant" and compacted[-2].tool_calls[0].id == "t1"
+    assert compacted[-1].role == "tool" and compacted[-1].tool_call_id == "t1"
+
+    # 2. Orchestrator receives <conversation_context> on follow-up reply & advisor gets <current_date>
+    db_path = tmp_path / "mt_ctx.db"
+    seed_database(db_path)
+    repo = SalesRepository(db_path)
+    settings = replace(load_settings(db_path_override=db_path), heuristic_first_routing=False)
+    mcp = SalesMCPClient(repo, use_stdio=False)
+    captured_orch_msgs: List[str] = []
+    captured_adv_sys: List[str] = []
+
+    class CapturingRouter:
+        def __init__(self) -> None:
+            self.turn = 0
+
+        def get_for_agent(self, agent_name: str, fallback_tier: str = "fast"):
+            router_self = self
+
+            class _LLM:
+                def complete(self, system_prompt, messages, tools=None, temperature=0.0, max_tokens=500):
+                    if agent_name == "orchestrator":
+                        router_self.turn += 1
+                        captured_orch_msgs.append(messages[-1].content)
+                        return LLMResponse(stop_reason="end_turn", content='{"intent": "task", "workers": ["advisor"]}', usage=Usage(10, 5))
+                    captured_adv_sys.append(system_prompt)
+                    if router_self.turn == 1:
+                        return LLMResponse(stop_reason="end_turn", content="Bạn đang ở khu vực nào và thời tiết ra sao?", usage=Usage(10, 5))
+                    return LLMResponse(stop_reason="end_turn", content="Với Nha Trang nắng nhẹ, bạn chọn chất liệu thoáng mát.", usage=Usage(10, 5))
+
+            return _LLM()
+
+    orch = OrchestratorRuntime(settings=settings, repo=repo, llm_router=CapturingRouter(), mcp_client=mcp)  # type: ignore[arg-type]
+    orch.handle_chat(ChatRequest(session_id="sess_nt", message="Mùa này mặc quần áo gì là hợp nhất?"))
+    r2 = orch.handle_chat(ChatRequest(session_id="sess_nt", message="Mình đang ở Nha Trang khánh hòa"))
+
+    assert "<conversation_context>" in captured_orch_msgs[1]
+    assert "khu vực nào" in captured_orch_msgs[1]
+    assert "<current_date>" in captured_adv_sys[0]
+    assert "Nha Trang" in r2.reply
+
+    # 3. Greeting fast-path skips LLM planner (0 tokens) & conditional current_date skips non-seasonal queries
+    from app.harness.orchestrator import is_simple_greeting, needs_current_date
+
+    assert is_simple_greeting("xin chào") is True
+    assert is_simple_greeting("Tìm áo sơ mi trắng") is False
+    assert needs_current_date("Mùa này mặc quần áo gì?") is True
+    assert needs_current_date("Áo này có màu đen không?") is False
+
+    orch_fast = OrchestratorRuntime(settings=load_settings(db_path_override=db_path), repo=repo, llm_router=CapturingRouter(), mcp_client=mcp)  # type: ignore[arg-type]
+    r_g = orch_fast.handle_chat(ChatRequest(session_id="sess_gf", message="xin chào shop!"))
+    tr_g = repo.get_trace(r_g.trace_id)
+    assert tr_g is not None
+    assert any(e["step"] == "orchestrator_plan" and e["mode"] == "heuristic_fast" and e["intent"] == "greeting" and e["tokens"] == 0 for e in tr_g["events"])
 
 
 

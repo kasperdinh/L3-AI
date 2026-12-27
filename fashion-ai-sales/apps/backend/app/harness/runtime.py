@@ -13,16 +13,7 @@ from app.harness.mcp_client import SalesMCPClient
 from app.harness.permissions import PermissionGate
 from app.llm.adapter import LLMError, TieredLLMRouter
 from app.llm.types import LLMMessage, ToolSpec
-from app.models import ChatRequest, ChatResponse, UIAction
-
-
-def _make_action(action_type: str, label: str, payload: Dict[str, Any]) -> UIAction:
-    return UIAction(
-        id=f"act_{uuid.uuid4().hex[:8]}",
-        type=action_type,  # type: ignore[arg-type]
-        label=label,
-        payload=payload,
-    )
+from app.models import ChatRequest, ChatResponse, make_ui_action
 
 
 class AgentHarness:
@@ -182,14 +173,14 @@ class AgentHarness:
         ui_actions = list(artifacts.ui_actions)
         if state == "confirm" and cart_summary.confirm_token:
             ui_actions.append(
-                _make_action(
+                make_ui_action(
                     "confirm_payment",
                     "Xác nhận thanh toán (giả lập)",
                     {"confirm_token": cart_summary.confirm_token},
                 )
             )
         elif cart_summary.items and state != "paid":
-            ui_actions.append(_make_action("proceed_to_checkout", "Tiến hành thanh toán", {}))
+            ui_actions.append(make_ui_action("proceed_to_checkout", "Tiến hành thanh toán", {}))
 
         # Persist compact user/assistant turn in session memory when no fatal error occurred
         if not error_payload and final_text:

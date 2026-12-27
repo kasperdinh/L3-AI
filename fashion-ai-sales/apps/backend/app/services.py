@@ -12,21 +12,12 @@ from app.models import (
     ChatResponse,
     Citation,
     ProductCard,
-    UIAction,
+    make_ui_action,
 )
 
 
 def format_vnd(amount: int) -> str:
     return f"{amount:,}".replace(",", ".") + "đ"
-
-
-def _make_action(action_type: str, label: str, payload: dict[str, Any]) -> UIAction:
-    return UIAction(
-        id=f"act_{uuid.uuid4().hex[:8]}",
-        type=action_type,  # type: ignore[arg-type]
-        label=label,
-        payload=payload,
-    )
 
 
 def _extract_measurements(text: str) -> dict[str, int | None]:
@@ -157,7 +148,7 @@ class SalesService:
                     f"Tạm tính hiện tại: {format_vnd(cart_summary.subtotal_vnd)}."
                 )
                 ui_actions = [
-                    _make_action("proceed_to_checkout", "Tiến hành thanh toán", {}),
+                    make_ui_action("proceed_to_checkout", "Tiến hành thanh toán", {}),
                 ]
 
             elif req.type == "update_cart_item":
@@ -166,14 +157,14 @@ class SalesService:
                 cart_summary, state = self.repo.upsert_cart_item(req.session_id, sku_id, qty, additive=False)
                 reply = f"Đã cập nhật số lượng giỏ hàng. Tổng hiện tại: {format_vnd(cart_summary.total_vnd)}."
                 if cart_summary.items:
-                    ui_actions = [_make_action("proceed_to_checkout", "Tiến hành thanh toán", {})]
+                    ui_actions = [make_ui_action("proceed_to_checkout", "Tiến hành thanh toán", {})]
 
             elif req.type == "remove_cart_item":
                 sku_id = str(req.payload.get("sku_id", "")).strip()
                 cart_summary, state = self.repo.upsert_cart_item(req.session_id, sku_id, 0, additive=False)
                 reply = "Đã xóa sản phẩm khỏi giỏ hàng."
                 if cart_summary.items:
-                    ui_actions = [_make_action("proceed_to_checkout", "Tiến hành thanh toán", {})]
+                    ui_actions = [make_ui_action("proceed_to_checkout", "Tiến hành thanh toán", {})]
 
             elif req.type == "apply_promo":
                 code = str(req.payload.get("code", "")).strip()
@@ -182,7 +173,7 @@ class SalesService:
                     f"Đã áp dụng mã {cart_summary.promo_code}, giảm {format_vnd(cart_summary.discount_vnd)}. "
                     f"Tổng thanh toán: {format_vnd(cart_summary.total_vnd)}."
                 )
-                ui_actions = [_make_action("proceed_to_checkout", "Tiến hành thanh toán", {})]
+                ui_actions = [make_ui_action("proceed_to_checkout", "Tiến hành thanh toán", {})]
 
             elif req.type == "view_size_chart":
                 product_id = str(req.payload.get("product_id", "")).strip()
@@ -218,7 +209,7 @@ class SalesService:
                     f"Bấm Xác nhận thanh toán để hoàn tất đơn giả lập và trừ tồn kho."
                 )
                 ui_actions = [
-                    _make_action(
+                    make_ui_action(
                         "confirm_payment",
                         "Xác nhận thanh toán (giả lập)",
                         {"confirm_token": cart_summary.confirm_token},
@@ -239,7 +230,7 @@ class SalesService:
                     f"Tồn kho đã được cập nhật."
                 )
                 ui_actions = [
-                    _make_action("lookup_order", f"Xem đơn {order.order_id}", {"order_id": order.order_id})
+                    make_ui_action("lookup_order", f"Xem đơn {order.order_id}", {"order_id": order.order_id})
                 ]
 
             elif req.type == "lookup_order":
@@ -387,7 +378,7 @@ class SalesService:
                 )
 
         if cart_summary.items and state != "paid":
-            ui_actions.append(_make_action("proceed_to_checkout", "Tiến hành thanh toán", {}))
+            ui_actions.append(make_ui_action("proceed_to_checkout", "Tiến hành thanh toán", {}))
 
         latency_ms = int((time.perf_counter() - started) * 1000)
         resp = ChatResponse(

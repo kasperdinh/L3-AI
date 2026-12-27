@@ -1,10 +1,10 @@
 {
   "mode": "offline_prompt_and_tool_surface_comparison",
-  "orchestrator_prompt_tokens_est": 1314,
+  "orchestrator_prompt_tokens_est": 844,
   "single_agent_tools_total": 11,
-  "avg_single_agent_prompt_tokens_est": 3022.0,
-  "avg_multi_agent_total_prompt_tokens_est": 1602.4,
-  "avg_token_savings_pct": 47.0,
+  "avg_single_agent_prompt_tokens_est": 1595.0,
+  "avg_multi_agent_total_prompt_tokens_est": 854.2,
+  "avg_token_savings_pct": 46.4,
   "routing_accuracy": 1.0,
   "write_tool_isolated_to_order_only": true,
   "note": "Measures system-prompt token footprint, least-privilege tool exposure, and fast/balanced tier offload. On single-intent queries (60% of set), multi-agent sends fewer prompt tokens than the combined single-agent; on 3-worker mixed queries, multi-agent uses extra tokens across isolated contexts while isolating write tools to order.",
@@ -18,15 +18,15 @@
         "advisor"
       ],
       "routing_exact": true,
-      "single_agent_prompt_tokens_est": 3022,
+      "single_agent_prompt_tokens_est": 1595,
       "single_agent_tools_exposed": 11,
-      "multi_agent_total_prompt_tokens_est": 1097,
+      "multi_agent_total_prompt_tokens_est": 622,
       "multi_agent_max_tools_per_worker": 6,
       "multi_agent_tiers": [
         "balanced"
       ],
       "balanced_tier_avoided": false,
-      "token_delta_vs_single": -1925
+      "token_delta_vs_single": -973
     },
     {
       "id": "ms-02",
@@ -37,15 +37,15 @@
         "policy"
       ],
       "routing_exact": true,
-      "single_agent_prompt_tokens_est": 3022,
+      "single_agent_prompt_tokens_est": 1595,
       "single_agent_tools_exposed": 11,
-      "multi_agent_total_prompt_tokens_est": 873,
+      "multi_agent_total_prompt_tokens_est": 459,
       "multi_agent_max_tools_per_worker": 2,
       "multi_agent_tiers": [
         "fast"
       ],
       "balanced_tier_avoided": true,
-      "token_delta_vs_single": -2149
+      "token_delta_vs_single": -1136
     },
     {
       "id": "ms-03",
@@ -56,15 +56,15 @@
         "order"
       ],
       "routing_exact": true,
-      "single_agent_prompt_tokens_est": 3022,
+      "single_agent_prompt_tokens_est": 1595,
       "single_agent_tools_exposed": 11,
-      "multi_agent_total_prompt_tokens_est": 1051,
+      "multi_agent_total_prompt_tokens_est": 514,
       "multi_agent_max_tools_per_worker": 8,
       "multi_agent_tiers": [
         "fast"
       ],
       "balanced_tier_avoided": true,
-      "token_delta_vs_single": -1971
+      "token_delta_vs_single": -1081
     },
     {
       "id": "ms-04",
@@ -77,16 +77,16 @@
         "policy"
       ],
       "routing_exact": true,
-      "single_agent_prompt_tokens_est": 3022,
+      "single_agent_prompt_tokens_est": 1595,
       "single_agent_tools_exposed": 11,
-      "multi_agent_total_prompt_tokens_est": 1970,
+      "multi_agent_total_prompt_tokens_est": 1081,
       "multi_agent_max_tools_per_worker": 6,
       "multi_agent_tiers": [
         "balanced",
         "fast"
       ],
       "balanced_tier_avoided": true,
-      "token_delta_vs_single": -1052
+      "token_delta_vs_single": -514
     },
     {
       "id": "ms-05",
@@ -101,16 +101,16 @@
         "order"
       ],
       "routing_exact": true,
-      "single_agent_prompt_tokens_est": 3022,
+      "single_agent_prompt_tokens_est": 1595,
       "single_agent_tools_exposed": 11,
-      "multi_agent_total_prompt_tokens_est": 3021,
+      "multi_agent_total_prompt_tokens_est": 1595,
       "multi_agent_max_tools_per_worker": 8,
       "multi_agent_tiers": [
         "balanced",
         "fast"
       ],
       "balanced_tier_avoided": true,
-      "token_delta_vs_single": -1
+      "token_delta_vs_single": 0
     }
   ]
 }

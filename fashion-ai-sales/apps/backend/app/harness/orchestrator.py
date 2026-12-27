@@ -1,290 +1,79 @@
 from __future__ import annotations
 
+import datetime
+import html
 import json
-import re
 import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
-from typing import Any, Callable, Dict, List, Literal, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import ValidationError
 
 from app.config import AppSettings
 from app.db.repository import SalesRepository
+from app.harness.context import (
+    _ANSWER_RE,
+    _THINKING_RE,
+    auto_compact_messages,
+    clean_customer_reply,
+    compact_history_for_budget,
+    compact_tool_result_for_llm,
+    extract_tagged_answer,
+)
 from app.harness.hooks import HookRunner, TurnArtifacts, redact_secrets
+from app.harness.internal_tools import (
+    GET_USER_MEMORY_TOOL_SPEC,
+    LOAD_SKILL_TOOL_SPEC,
+    POLICY_DOCS_TOOL_SPEC,
+    READ_SKILL_RESOURCE_TOOL_SPEC,
+    SAVE_USER_MEMORY_TOOL_SPEC,
+)
 from app.harness.loader import FileLoader, wrap_user_query
 from app.harness.mcp_client import SalesMCPClient
 from app.harness.permissions import PermissionGate
+from app.harness.routing import (
+    ROUTE_REASONING_PROFILE,
+    VALID_WORKERS,
+    OrchestratorPlan,
+    PlanStep,
+    build_execution_plan,
+    heuristic_route_workers,
+    heuristic_route_workers_with_confidence,
+    is_simple_greeting,
+    needs_current_date,
+)
 from app.harness.schema_validator import validate_tool_arguments
 from app.llm.adapter import LLMError, TieredLLMRouter
 from app.llm.types import LLMMessage, ToolSpec
-from app.models import ChatRequest, ChatResponse, UIAction
-from app.rag.retriever import RAGRetriever, strip_accents
+from app.models import ChatRequest, ChatResponse, make_ui_action
+from app.rag.retriever import RAGRetriever
 
-VALID_WORKERS = ("advisor", "policy", "order")
-
-
-class PlanStep(BaseModel):
-    """Typed execution plan step with verifiable done_when condition (G4 AG 06)."""
-
-    worker: Literal["advisor", "policy", "order"]
-    goal: str
-    done_when: str
-    status: Literal["pending", "done", "failed", "replanned"] = "pending"
-
-
-def build_execution_plan(workers: List[str]) -> List[PlanStep]:
-    """Construct typed plan steps with checkable done_when conditions for selected workers."""
-    templates = {
-        "advisor": ("Tư vấn sản phẩm/size/phối đồ/bảo quản đúng nhu cầu", "Trả lời bám tool thật, có product_cards hoặc thông số size/bảo quản"),
-        "policy": ("Tra cứu chính sách đổi trả, bảo hành, giao hàng hoặc ưu đãi", "Có citations hợp lệ hoặc abstain=true gọn 1–2 câu"),
-        "order": ("Kiểm tồn kho, thao tác giỏ hàng, promo hoặc tra cứu đơn", "Schema hợp lệ, không bán âm và chặn create_order thiếu confirm_token"),
-    }
-    steps: List[PlanStep] = []
-    for w in workers:
-        if w in templates:
-            goal, done_when = templates[w]
-            steps.append(PlanStep(worker=w, goal=goal, done_when=done_when))  # type: ignore[arg-type]
-    return steps
-
-
-def compact_history_for_budget(history: List[LLMMessage], max_chars: int = 3600) -> List[LLMMessage]:
-    """Keep recent turns intact and compact older messages when approaching context budget (G4 A05 / AG 05)."""
-    total_chars = sum(len(m.content or "") for m in history)
-    if total_chars <= max_chars or len(history) <= 4:
-        return list(history)
-    kept = list(history[-4:])
-    older = history[:-4]
-    summary_lines = [f"- {m.role}: {(m.content or '').strip()[:120]}" for m in older[-4:]]
-    compact_note = LLMMessage(
-        role="user",
-        content="[Tóm tắt hội thoại trước để tiết kiệm ngữ cảnh]\n" + "\n".join(summary_lines),
-    )
-    return [compact_note] + kept
-
-
-class OrchestratorPlan(BaseModel):
-    """Strict output schema for OrchestratorAgent planner (P01 / PE 12)."""
-
-    intent: Literal["task", "greeting", "out_of_scope", "cannot_extract"]
-    workers: List[Literal["advisor", "policy", "order"]] = Field(default_factory=list)
-
-
-# Per-route reasoning depth profile selected via effort sweep (PE 07 / PE 08).
-ROUTE_REASONING_PROFILE: Dict[str, Dict[str, Any]] = {
-    "orchestrator": {"effort": "low", "temperature": 0.0, "max_tokens": 500, "use_tagged_reasoning": False},
-    "policy": {"effort": "medium", "temperature": 0.0, "max_tokens": 900, "use_tagged_reasoning": True},
-    "order": {"effort": "low", "temperature": 0.0, "max_tokens": 900, "use_tagged_reasoning": False},
-    "advisor": {"effort": "medium", "temperature": 0.2, "max_tokens": 1200, "use_tagged_reasoning": False},
-}
-
-_THINKING_RE = re.compile(r"<thinking>(.*?)</thinking>", flags=re.DOTALL | re.IGNORECASE)
-_ANSWER_RE = re.compile(r"<answer>(.*?)</answer>", flags=re.DOTALL | re.IGNORECASE)
-
-
-def extract_tagged_answer(text: str) -> Tuple[str, Optional[str]]:
-    """Extract optional <thinking> trace and return only customer-facing <answer> content."""
-    thinking_match = _THINKING_RE.search(text)
-    answer_match = _ANSWER_RE.search(text)
-    thinking = thinking_match.group(1).strip() if thinking_match else None
-    if answer_match:
-        return answer_match.group(1).strip(), thinking
-    if thinking_match:
-        stripped = _THINKING_RE.sub("", text).strip()
-        return stripped, thinking
-    return text.strip(), None
-
-POLICY_DOCS_TOOL_SPEC = ToolSpec(
-    name="search_policy_docs",
-    description="Truy xuất tài liệu nội bộ docs/ (đổi trả, bảo hành, giao hàng, khuyến mãi, chất liệu, bảo quản, phối đồ, bảng size). Trả về abstain=true nếu không đủ thông tin.",
-    parameters={
-        "type": "object",
-        "properties": {
-            "query": {"type": "string", "description": "Câu hỏi hoặc từ khóa cần tra cứu"},
-            "top_k": {"type": "integer", "default": 3},
-            "doc_type": {
-                "type": "string",
-                "enum": ["size_guide", "fabric_care", "styling", "policy", "shipping_faq"],
-            },
-        },
-        "required": ["query"],
-    },
-    permission="read",
-)
-
-LOAD_SKILL_TOOL_SPEC = ToolSpec(
-    name="load_skill",
-    description="Nạp hướng dẫn chi tiết (Tier-2 SKILL.md) của một skill trong <available_skills> khi thực sự cần.",
-    parameters={
-        "type": "object",
-        "properties": {
-            "name": {"type": "string", "description": "Tên skill (vd: size-advisor, outfit-pairing, checkout-guard)"},
-        },
-        "required": ["name"],
-    },
-    permission="read",
-)
-
-SAVE_USER_MEMORY_TOOL_SPEC = ToolSpec(
-    name="save_user_memory",
-    description="Cập nhật sở thích hoặc số đo dài hạn của khách hàng theo session hiện tại (ghi đè thay vì nối đuôi, cấm lưu mật khẩu/API key).",
-    parameters={
-        "type": "object",
-        "properties": {
-            "key": {"type": "string", "description": "Khóa ngắn (vd: preferred_fit, height_cm, weight_kg, favorite_color)"},
-            "value": {"type": "string", "description": "Giá trị cần nhớ"},
-            "source": {"type": "string", "default": "user_chat"},
-        },
-        "required": ["key", "value"],
-    },
-    permission="write",
-)
-
-GET_USER_MEMORY_TOOL_SPEC = ToolSpec(
-    name="get_user_memory",
-    description="Đọc bộ nhớ dài hạn (số đo/sở thích kèm source & updated_at) của khách hàng trong session hiện tại.",
-    parameters={"type": "object", "properties": {}},
-    permission="read",
-)
-
-READ_SKILL_RESOURCE_TOOL_SPEC = ToolSpec(
-    name="read_skill_resource",
-    description="Đọc tài liệu tham chiếu (Tier-3) bên trong references/ hoặc assets/ của một skill đã nạp.",
-    parameters={
-        "type": "object",
-        "properties": {
-            "skill_name": {"type": "string", "description": "Tên skill"},
-            "path": {"type": "string", "description": "Đường dẫn tương đối (vd: references/fit-and-edge-cases.md)"},
-        },
-        "required": ["skill_name", "path"],
-    },
-    permission="read",
-)
-
-
-def _make_action(action_type: str, label: str, payload: Dict[str, Any]) -> UIAction:
-    return UIAction(
-        id=f"act_{uuid.uuid4().hex[:8]}",
-        type=action_type,  # type: ignore[arg-type]
-        label=label,
-        payload=payload,
-    )
-
-
-def clean_customer_reply(text: str) -> str:
-    """Strip secrets, raw markdown syntax, and accidental internal file/folder paths from customer-facing text."""
-    out = str(redact_secrets(text))
-    # Remove parenthetical file/folder citations like "(docs/return-warranty-policy.md)" or "(`docs/`)"
-    out = re.sub(r"\s*\(\s*`?(?:docs|agents|skills|mcp_server|apps)/[^)\n]*`?\s*\)", "", out)
-    # Remove inline backticks containing internal paths
-    out = re.sub(r"`(?:docs|agents|skills|mcp_server|apps)/[^`\n]*`", "thông tin cửa hàng", out)
-    out = re.sub(r"\b(?:docs|agents|skills|mcp_server|apps)/[\w./-]*\.md\b", "thông tin cửa hàng", out)
-    out = re.sub(r"\b(?:docs|agents|skills|mcp_server|apps)/", "thông tin cửa hàng", out)
-    # Convert markdown links [label](url) -> label
-    out = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", out)
-    # Strip markdown bold/italic/code/heading markers
-    out = re.sub(r"\*\*([^*]+)\*\*", r"\1", out)
-    out = re.sub(r"__([^_]+)__", r"\1", out)
-    out = re.sub(r"`([^`]+)`", r"\1", out)
-    out = re.sub(r"^#{1,6}\s+", "", out, flags=re.MULTILINE)
-    # Collapse leftover duplicate spaces & excessive blank lines
-    out = re.sub(r"[ \t]{2,}", " ", out)
-    out = re.sub(r"\n{3,}", "\n\n", out)
-    return out.strip()
-
-
-def compact_tool_result_for_llm(tool_name: str, data: Dict[str, Any]) -> Dict[str, Any]:
-    """Shrink bulky catalog SKU arrays before appending to LLM history (UI cards keep full payload)."""
-    def _compact_product(p: Dict[str, Any]) -> Dict[str, Any]:
-        skus = p.get("skus") or []
-        in_stock = [
-            f"{s['sku_id']} ({s['size']}/{s['color']}, kho:{s['stock']})"
-            for s in skus
-            if isinstance(s, dict) and int(s.get("stock", 0)) > 0
-        ]
-        out_of_stock = [
-            f"{s['size']}/{s['color']}"
-            for s in skus
-            if isinstance(s, dict) and int(s.get("stock", 0)) <= 0
-        ]
-        compact: Dict[str, Any] = {
-            "product_id": p.get("product_id"),
-            "name": p.get("name"),
-            "category": p.get("category"),
-            "gender": p.get("gender"),
-            "fit": p.get("fit"),
-            "fabric": p.get("fabric"),
-            "features": p.get("features"),
-            "price_vnd": p.get("price_vnd"),
-            "in_stock_skus": in_stock,
-        }
-        if out_of_stock:
-            compact["out_of_stock"] = out_of_stock
-        if p.get("description"):
-            compact["description"] = p["description"]
-        if p.get("care_note"):
-            compact["care_note"] = p["care_note"]
-        return compact
-
-    if tool_name == "search_catalog" and isinstance(data.get("items"), list):
-        return {
-            "total": data.get("total", len(data["items"])),
-            "items": [_compact_product(item) for item in data["items"] if isinstance(item, dict)],
-        }
-    if tool_name == "get_product_detail" and data.get("product_id"):
-        return _compact_product(data)
-    return data
-
-
-def heuristic_route_workers_with_confidence(query: str) -> Tuple[List[str], bool]:
-    """Classify query intent; returns (workers, confident). Confident matches skip LLM routing."""
-    raw_low = query.lower()
-    low = strip_accents(raw_low)
-    workers: List[str] = []
-
-    if any(
-        k in low
-        for k in (
-            "so mi", "ao thun", "polo", "quan tay", "quan jeans", "quan kaki", "quan short",
-            "quan ao", "mac gi", "mac dep", "thoi tiet", "mua he", "mua dong", "mua nay",
-            "blazer", "ao khoac", "tu van", "goi y", "tim ", "size", "bang size", "1m", "kg", "cm",
-            "phoi do", "mau ", "ngan sach", "chat lieu", "it nhan", "thoang khi",
-            "co gian", "bamboo", "bao quan", "giat", "ui ", "vai ", "len ", "cotton", "denim", "linen",
-        )
-    ):
-        workers.append("advisor")
-
-    if any(
-        k in low
-        for k in (
-            "doi tra", "bao hanh", "giao hang", "ship", "phi van chuyen",
-            "chinh sach", "kiem tra hang", "hoan tien", "freeship", "uu dai",
-        )
-    ):
-        workers.append("policy")
-
-    # Use accented word-boundary match for "mua" so "mùa" (season) never routes to order!
-    has_buy_verb = bool(re.search(r"\bmua\b", raw_low))
-    if has_buy_verb or any(
-        k in low
-        for k in (
-            "gio hang", "vao gio", "dat hang", "thanh toan", "checkout",
-            "chot don", "don hang", "ord-", "ma giam gia", "voucher", "promo",
-            "welcome10", "combo15", "them vao gio", "giam gia",
-        )
-    ):
-        workers.append("order")
-
-    if workers:
-        return workers, True
-    return ["advisor"], False
-
-
-def heuristic_route_workers(query: str) -> List[str]:
-    """Deterministic fallback intent classifier used when orchestrator JSON is unavailable."""
-    workers, _ = heuristic_route_workers_with_confidence(query)
-    return workers
+__all__ = [
+    "VALID_WORKERS",
+    "PlanStep",
+    "OrchestratorPlan",
+    "ROUTE_REASONING_PROFILE",
+    "build_execution_plan",
+    "is_simple_greeting",
+    "needs_current_date",
+    "heuristic_route_workers_with_confidence",
+    "heuristic_route_workers",
+    "_THINKING_RE",
+    "_ANSWER_RE",
+    "extract_tagged_answer",
+    "auto_compact_messages",
+    "compact_history_for_budget",
+    "clean_customer_reply",
+    "compact_tool_result_for_llm",
+    "POLICY_DOCS_TOOL_SPEC",
+    "LOAD_SKILL_TOOL_SPEC",
+    "READ_SKILL_RESOURCE_TOOL_SPEC",
+    "SAVE_USER_MEMORY_TOOL_SPEC",
+    "GET_USER_MEMORY_TOOL_SPEC",
+    "OrchestratorRuntime",
+]
 
 
 class OrchestratorRuntime:
@@ -325,9 +114,22 @@ class OrchestratorRuntime:
         self,
         query: str,
         emit: Callable[[Dict[str, Any]], None],
+        history: Optional[List[LLMMessage]] = None,
     ) -> Tuple[List[str], str, int, int]:
-        # Fast path: skip LLM planner when intent keywords are unambiguous
+        # Fast path: skip LLM planner for standalone greetings or unambiguous domain keywords
         if self.settings.heuristic_first_routing:
+            if is_simple_greeting(query):
+                emit(
+                    {
+                        "step": "orchestrator_plan",
+                        "mode": "heuristic_fast",
+                        "intent": "greeting",
+                        "workers": [],
+                        "tokens": 0,
+                        "latency_ms": 0,
+                    }
+                )
+                return [], "greeting", 0, 0
             fast_workers, confident = heuristic_route_workers_with_confidence(query)
             if confident:
                 emit(
@@ -360,6 +162,16 @@ class OrchestratorRuntime:
         t0 = time.perf_counter()
         try:
             wrapped_query = wrap_user_query(query)
+            recent_history = (history or [])[-4:]
+            if recent_history:
+                ctx_lines = [
+                    f"{m.role}: {html.escape((m.content or '').replace(chr(10), ' ').strip()[:240], quote=False)}"
+                    for m in recent_history
+                    if (m.content or "").strip()
+                ]
+                if ctx_lines:
+                    ctx_block = "<conversation_context>\n" + "\n".join(ctx_lines) + "\n</conversation_context>\n\n"
+                    wrapped_query = ctx_block + wrapped_query
             orch_profile = ROUTE_REASONING_PROFILE["orchestrator"]
             resp = llm.complete(
                 system_prompt=planner_prompt,
@@ -432,7 +244,9 @@ class OrchestratorRuntime:
             return None, "task"
         if plan.intent in ("greeting", "out_of_scope", "cannot_extract"):
             return [], plan.intent
-        return deduped, plan.intent
+        # Enforce canonical worker order deterministically in code
+        ordered = [w for w in VALID_WORKERS if w in deduped]
+        return ordered, plan.intent
 
     @staticmethod
     def _parse_worker_plan(raw_text: str) -> Optional[List[str]]:
@@ -498,6 +312,12 @@ class OrchestratorRuntime:
             sections.append(f'<guideline name="{sk.metadata.name}">\n{sk.body}\n</guideline>')
         if skill_catalog:
             sections.append(skill_catalog)
+        if worker_name == "advisor" and needs_current_date(user_query):
+            today_str = datetime.date.today().isoformat()
+            sections.append(
+                f"<current_date>{today_str}</current_date>\n"
+                "Dùng ngày hiện tại để tham khảo theo mùa; không tự khẳng định nóng/lạnh nếu chưa biết khu vực hoặc thời tiết thực tế."
+            )
         if explicit_skills:
             for sk in explicit_skills:
                 sections.append(f'<skill name="{sk.metadata.name}" mode="user">\n{sk.body}\n</skill>')
@@ -569,6 +389,18 @@ class OrchestratorRuntime:
                 error_payload = {"code": error_code, "message": f"Worker '{worker_name}' vượt ngân sách token."}
                 emit({"step": "worker_budget_exceeded", "worker": worker_name, **tpl_meta})
                 break
+
+            messages, did_compact, before_c, after_c = auto_compact_messages(messages, max_chars=12000)
+            if did_compact:
+                emit(
+                    {
+                        "step": "context_compacted",
+                        "worker": worker_name,
+                        "turn": turn,
+                        "before_chars": before_c,
+                        "after_chars": after_c,
+                    }
+                )
 
             emit(
                 {
@@ -904,7 +736,7 @@ class OrchestratorRuntime:
             workers, intent, p_plan, c_plan = ["advisor"], "task", 0, 0
             emit({"step": "orchestrator_plan", "mode": "user_slash", "intent": "task", "workers": workers})
         else:
-            workers, intent, p_plan, c_plan = self._plan_delegation(effective_query, emit)
+            workers, intent, p_plan, c_plan = self._plan_delegation(effective_query, emit, history=trimmed)
         total_prompt += p_plan
         total_completion += c_plan
 
@@ -1107,14 +939,14 @@ class OrchestratorRuntime:
         ui_actions = list(artifacts.ui_actions)
         if state == "confirm" and cart_summary.confirm_token:
             ui_actions.append(
-                _make_action(
+                make_ui_action(
                     "confirm_payment",
                     "Xác nhận thanh toán (giả lập)",
                     {"confirm_token": cart_summary.confirm_token},
                 )
             )
         elif cart_summary.items and state != "paid":
-            ui_actions.append(_make_action("proceed_to_checkout", "Tiến hành thanh toán", {}))
+            ui_actions.append(make_ui_action("proceed_to_checkout", "Tiến hành thanh toán", {}))
 
         if artifacts.product_cards:
             self._session_products[req.session_id] = self._summarize_products_for_context(

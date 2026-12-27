@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import uuid
 from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
@@ -100,6 +101,15 @@ class UIAction(BaseModel):
     type: ActionType
     label: str
     payload: dict[str, Any] = Field(default_factory=dict)
+
+
+def make_ui_action(action_type: str, label: str, payload: dict[str, Any]) -> UIAction:
+    return UIAction(
+        id=f"act_{uuid.uuid4().hex[:8]}",
+        type=action_type,  # type: ignore[arg-type]
+        label=label,
+        payload=payload,
+    )
 
 
 class ChatRequest(BaseModel):

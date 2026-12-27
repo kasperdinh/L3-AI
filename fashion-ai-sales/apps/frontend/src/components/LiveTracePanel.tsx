@@ -154,6 +154,84 @@ function describeStep(ev: TraceStepEvent): StepMeta {
         title: `Lỗi nghiệp vụ: ${ev.code}`,
         detail: ev.message,
       };
+    case 'execution_plan':
+      return {
+        tag: 'PLAN',
+        tone: 'tone-blue',
+        title: `Lập kế hoạch ${Array.isArray(ev.steps) ? ev.steps.length : 0} bước`,
+      };
+    case 'replan':
+      return {
+        tag: 'REPLAN',
+        tone: 'tone-amber',
+        title: `Điều chỉnh kế hoạch sau lỗi ở ${String(ev.failed_worker ?? '')}`,
+        detail: [ev.error_code, ev.action].filter(Boolean).map(String).join(' · ') || undefined,
+      };
+    case 'context_compacted':
+      return {
+        tag: 'COMPACT',
+        tone: 'tone-blue',
+        title: `Rút gọn ngữ cảnh (${String(ev.worker ?? '')})`,
+        detail: `${String(ev.before_chars ?? 0)} → ${String(ev.after_chars ?? 0)} ký tự`,
+      };
+    case 'memory_updated':
+      return {
+        tag: 'MEM+',
+        tone: 'tone-green',
+        title: `Lưu bộ nhớ: ${String(ev.key ?? '')}`,
+        detail: `source=${String(ev.source ?? 'user_chat')}`,
+      };
+    case 'memory_read':
+      return {
+        tag: 'MEM',
+        tone: 'tone-blue',
+        title: `Đọc bộ nhớ (${String(ev.count ?? 0)} mục)`,
+      };
+    case 'indirect_injection_flagged':
+      return {
+        tag: 'GUARD',
+        tone: 'tone-amber',
+        title: `Cảnh báo indirect injection ở ${String(ev.tool ?? ev.worker ?? '')}`,
+      };
+    case 'reasoning_trace':
+      return {
+        tag: 'THINK',
+        tone: 'tone-purple',
+        title: `Lưu dấu suy luận (${String(ev.worker ?? '')})`,
+        detail: `${String(ev.length ?? 0)} ký tự`,
+      };
+    case 'wall_clock_timeout':
+      return {
+        tag: 'TIMEOUT',
+        tone: 'tone-red',
+        title: `Hết thời gian thực thi ở ${String(ev.worker ?? '')}`,
+      };
+    case 'worker_timeout':
+      return {
+        tag: 'TIMEOUT',
+        tone: 'tone-red',
+        title: `Worker ${String(ev.worker ?? '')} quá giờ`,
+        detail: ev.timeout_s != null ? `${String(ev.timeout_s)}s` : undefined,
+      };
+    case 'worker_budget_exceeded':
+    case 'total_budget_exceeded':
+      return {
+        tag: 'BUDGET',
+        tone: 'tone-amber',
+        title: `Vượt ngân sách token (${String(ev.worker ?? ev.skipped_worker ?? '')})`,
+      };
+    case 'no_progress_detected':
+      return {
+        tag: 'LOOP',
+        tone: 'tone-amber',
+        title: `Ngừng lặp không tiến triển ở ${String(ev.worker ?? '')}`,
+      };
+    case 'kill_switch_active':
+      return {
+        tag: 'PAUSED',
+        tone: 'tone-red',
+        title: 'Kill switch đang bật',
+      };
     case 'completed':
       return {
         tag: 'DONE',
