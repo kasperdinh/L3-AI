@@ -5,7 +5,7 @@
 - **Owner:** `BaoDN7` (`GET /api/meta` -> `"owner": "BaoDN7"`)
 - **Live URL:** `https://l3-ai.dinhnhatbao.com`
 - **Hạ tầng:** Linux hosting (`/opt/fashion-ai-sales`), Docker Compose, Cloudflare Tunnel
-- **CI/CD:** `ci.yml` (hygiene/syntax, pytest + G1-G9 offline evals, strict TS + Vite build, Docker image build check) -> `deploy.yml` (SQLite pre-deploy backup giữ 5 bản gần nhất, tag rollback image, smoke test `/api/health`, `/api/meta`, `/api/ops/metrics`, tự rollback nếu verify lỗi).
+- **CI/CD:** `pipeline.yml` (Lint & Security, Backend & Evals, Frontend, Docker, Deploy kèm backup SQLite giữ 5 bản, tag `:rollback`, smoke test `/api/health`, `/api/meta`, `/api/ops/metrics`, tự rollback nếu lỗi).
 
 ## 2. Ghim phiên bản
 - **Models:** ghim trong `/opt/fashion-ai-sales/.env` (`FAST_MODEL`, `BALANCED_MODEL`, `FAST_BASE_URL`, `BALANCED_BASE_URL`), công khai qua `GET /api/meta`.
@@ -44,6 +44,6 @@ Chat trả `SERVICE_PAUSED`; danh mục và giỏ hàng vẫn hoạt động.
 
 ## 7. Rollback
 1. Tìm commit ổn định gần nhất (`git log --oneline -n 10`).
-2. Chạy `git revert <sha>` và push lên `main` để CI kiểm tra trước khi `deploy.yml` build lại.
+2. Chạy `git revert <sha>` và push lên `main` để `pipeline.yml` kiểm tra trước khi build lại container.
 3. Với lỗi prompt, tra `template_hash` trong `/api/traces/{trace_id}` rồi revert `agents/*/AGENT.md`.
 4. Kiểm tra `GET /api/health`, `GET /api/meta`, và `GET /api/ops/metrics`.

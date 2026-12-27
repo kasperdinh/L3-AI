@@ -2,7 +2,7 @@
 
 - **Owner:** Đinh Nhật Bảo (`BaoDN7`) | **Mentor:** Đặng Quốc Nghi
 - **Repository:** `https://github.com/kasperdinh/L3-AI` (`fashion-ai-sales/`)
-- **Live URL:** `https://l3-ai.dinhnhatbao.com` (Docker Compose on Linux hosting, CI/CD via `ci.yml` and `deploy.yml`)
+- **Live URL:** `https://l3-ai.dinhnhatbao.com` (Docker Compose on Linux hosting, CI/CD via `pipeline.yml`)
 
 ## 1. Users and Problem
 - **Users:** Online apparel shoppers and AI engineering learners applying `G1–G9` in one working system.
