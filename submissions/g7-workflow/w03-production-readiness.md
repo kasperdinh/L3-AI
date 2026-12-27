@@ -5,7 +5,7 @@
 - **Owner:** `BaoDN7` (`GET /api/meta` -> `"owner": "BaoDN7"`)
 - **Live URL:** `https://l3-ai.dinhnhatbao.com`
 - **Hạ tầng:** Linux hosting (`/opt/fashion-ai-sales`), Docker Compose, Cloudflare Tunnel
-- **CI/CD:** `ci.yml` (`pytest -v` và `npm run build`) -> `deploy.yml` trên self-hosted runner kèm smoke test `/api/health`, `/api/meta`
+- **CI/CD:** `ci.yml` (hygiene/syntax, pytest + G1-G9 offline evals, strict TS + Vite build, Docker image build check) -> `deploy.yml` (SQLite pre-deploy backup giữ 5 bản gần nhất, tag rollback image, smoke test `/api/health`, `/api/meta`, `/api/ops/metrics`, tự rollback nếu verify lỗi).
 
 ## 2. Ghim phiên bản
 - **Models:** ghim trong `/opt/fashion-ai-sales/.env` (`FAST_MODEL`, `BALANCED_MODEL`, `FAST_BASE_URL`, `BALANCED_BASE_URL`), công khai qua `GET /api/meta`.

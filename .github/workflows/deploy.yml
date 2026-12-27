@@ -3,7 +3,19 @@ name: Deploy Fashion AI Sales to Hosting
 on:
   push:
     branches: [main]
+    paths:
+      - "fashion-ai-sales/apps/**"
+      - "fashion-ai-sales/agents/**"
+      - "fashion-ai-sales/skills/**"
+      - "fashion-ai-sales/docs/**"
+      - "fashion-ai-sales/mcp_server/**"
+      - "docker-compose.yml"
+      - ".github/workflows/ci.yml"
+      - ".github/workflows/deploy.yml"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: fashion-ai-prod-deploy
@@ -14,8 +26,10 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   deploy:
+    name: Deploy to hosting
     needs: ci-gate
     runs-on: [self-hosted, linux, x64, homelab]
+    timeout-minutes: 15
     environment: production
     steps:
       - name: Checkout repository
@@ -24,37 +38,105 @@ jobs:
       - name: Sync production env file
         run: |
           if [ ! -f /opt/fashion-ai-sales/.env ]; then
-            echo "ERROR: Missing /opt/fashion-ai-sales/.env on host!" >&2
+            echo "ERROR: Missing /opt/fashion-ai-sales/.env on host." >&2
             exit 1
           fi
           cp /opt/fashion-ai-sales/.env fashion-ai-sales/.env
+          chmod 600 fashion-ai-sales/.env
 
-      - name: Ensure persistent data directory exists
-        run: mkdir -p /opt/fashion-ai-sales/data
+      - name: Backup SQLite database
+        run: |
+          mkdir -p /opt/fashion-ai-sales/data /opt/fashion-ai-sales/backups
+          DB="/opt/fashion-ai-sales/data/sales.db"
+          if [ -f "$DB" ]; then
+            OUT="/opt/fashion-ai-sales/backups/sales-$(date -u +%Y%m%d-%H%M%S).db"
+            if command -v python3 >/dev/null 2>&1; then
+              python3 -c '
+          import sqlite3, sys
+          src = sqlite3.connect(sys.argv[1])
+          dst = sqlite3.connect(sys.argv[2])
+          src.backup(dst)
+          dst.close()
+          src.close()
+          ' "$DB" "$OUT"
+            else
+              cp "$DB" "$OUT"
+            fi
+            chmod 600 "$OUT"
+            ls -1t /opt/fashion-ai-sales/backups/sales-*.db | tail -n +6 | xargs -r rm -f
+            echo "Backed up database to $OUT"
+          else
+            echo "No existing sales.db found; skipping backup."
+          fi
 
-      - name: Build and start containers
+      - name: Snapshot current images for rollback
+        run: |
+          if docker inspect fashion-ai-api >/dev/null 2>&1; then
+            PREV_API_IMAGE="$(docker inspect --format '{{.Config.Image}}' fashion-ai-api)"
+            docker tag "$(docker inspect --format '{{.Image}}' fashion-ai-api)" fashion-ai-api:rollback
+            echo "PREV_API_IMAGE=${PREV_API_IMAGE}" >> "$GITHUB_ENV"
+            echo "Tagged rollback image for ${PREV_API_IMAGE}"
+          fi
+          if docker inspect fashion-ai-web >/dev/null 2>&1; then
+            PREV_WEB_IMAGE="$(docker inspect --format '{{.Config.Image}}' fashion-ai-web)"
+            docker tag "$(docker inspect --format '{{.Image}}' fashion-ai-web)" fashion-ai-web:rollback
+            echo "PREV_WEB_IMAGE=${PREV_WEB_IMAGE}" >> "$GITHUB_ENV"
+            echo "Tagged rollback image for ${PREV_WEB_IMAGE}"
+          fi
+
+      - name: Build images
         env:
           VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
-        run: docker compose up -d --build --remove-orphans
+        run: docker compose build
 
-      - name: Wait for local fashion-web health
+      - name: Start containers
+        run: docker compose up -d --remove-orphans
+
+      - name: Verify local health and smoke endpoints (auto-rollback on failure)
         run: |
+          OK=0
           for i in $(seq 1 20); do
-            if curl -fsS http://127.0.0.1:8089/api/health >/dev/null; then
-              echo "Local healthcheck OK"
-              exit 0
+            if curl -fsS http://127.0.0.1:8089/api/health | grep -q '"status":"ok"' \
+              && curl -fsS http://127.0.0.1:8089/api/meta | grep -q '"version"' \
+              && curl -fsS http://127.0.0.1:8089/api/ops/metrics | grep -q '"slo"'; then
+              OK=1
+              echo "Local health and smoke checks passed."
+              break
             fi
             sleep 3
           done
-          echo "ERROR: Local healthcheck failed" >&2
-          docker compose logs --tail=50
-          exit 1
+          if [ "$OK" -ne 1 ]; then
+            echo "ERROR: Local verification failed; collecting logs and rolling back." >&2
+            docker compose logs --tail=60 >&2 || true
+            if [ -n "${PREV_API_IMAGE:-}" ] && docker image inspect fashion-ai-api:rollback >/dev/null 2>&1; then
+              docker tag fashion-ai-api:rollback "$PREV_API_IMAGE"
+            fi
+            if [ -n "${PREV_WEB_IMAGE:-}" ] && docker image inspect fashion-ai-web:rollback >/dev/null 2>&1; then
+              docker tag fashion-ai-web:rollback "$PREV_WEB_IMAGE"
+            fi
+            docker compose up -d --no-build --remove-orphans || true
+            exit 1
+          fi
 
-      - name: Smoke test public Cloudflare Tunnel URL
+      - name: Smoke test public URL
         if: ${{ vars.PUBLIC_BASE_URL != '' }}
         run: |
           BASE="${{ vars.PUBLIC_BASE_URL }}"
           BASE="${BASE%/}"
           curl -fsS "${BASE}/api/health" | grep -q '"status":"ok"'
           curl -fsS "${BASE}/api/meta" | grep -q '"version"'
-          echo "Public smoke test OK: ${BASE}"
+          curl -fsS "${BASE}/api/ops/metrics" | grep -q '"slo"'
+          echo "Public smoke test passed: ${BASE}"
+
+      - name: Cleanup dangling images and write summary
+        if: always()
+        run: |
+          docker image prune -f >/dev/null 2>&1 || true
+          {
+            echo "### Deployment Summary"
+            echo "- Commit: \`${GITHUB_SHA::7}\`"
+            echo "- Containers:"
+            echo '```text'
+            docker ps --filter "name=fashion-ai-" --format "{{.Names}} | {{.Status}}" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
