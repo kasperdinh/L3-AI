@@ -1,20 +1,20 @@
-# G8 · Harness (`H01`, `H02`, `AG 18`)
+# G8: Harness (`H01`, `H02`, `AG 18`)
 
 ## 1. Concept (`DoD #1`)
-- **`H01` — Agent harness basics:** *the runtime around the model* (chương trình bao quanh model để biến một lần gọi LLM đơn lẻ thành vòng lặp công cụ an toàn, có quyền, giới hạn và ghi vết).
-- **`H02` — Running skills inside a harness:** *how a skill comes alive in a harness* (skill chỉ là các tệp tĩnh; harness quét, giới thiệu mô tả, nạp `SKILL.md` theo nhu cầu và cấp tool để hướng dẫn chạy được).
+- **`H01` (Agent harness basics):** *the runtime around the model*, lớp chương trình bọc quanh model để biến một lần gọi LLM thành vòng lặp công cụ có quyền, giới hạn và ghi vết.
+- **`H02` (Running skills inside a harness):** *how a skill comes alive in a harness*. Skill là tệp tĩnh; harness quét, đưa mô tả vào context, nạp `SKILL.md` theo nhu cầu và cấp tool để hướng dẫn chạy.
 
 ## 2. Definition (`DoD #2`)
-Harness là lớp code điều phối nằm quanh model. Model là phần suy luận và đề xuất hành động; harness quyết định cách yêu cầu được gửi đi, tool nào được phép chạy, giới hạn nào không được vượt qua và toàn bộ bước nào được ghi lại. Giống **test harness** (driver + stubs + runner + reporter) bọc quanh hệ thống cần kiểm thử:
-- **Agent harness** chạy agent trong công việc thật (phục vụ khách ở `fashion-ai-sales`).
-- **Evaluation harness** chạy agent lặp lại trên tập kiểm thử để chấm điểm (`evals/run_all.py`, `evals/suites/g4_agent_e2e.py`, `evals/suites/g7_workflow.py`, `evals/suites/g8_harness.py`).
+Harness điều phối mọi thứ xung quanh model. Model đề xuất hành động; harness quyết định cách gửi prompt, tool nào được phép chạy, giới hạn nào không được vượt qua và log những gì xảy ra. Vai trò này giống **test harness** (driver, stubs, runner, reporter) bọc quanh hệ thống cần test:
+- **Agent harness** chạy agent phục vụ thật (`fashion-ai-sales`).
+- **Evaluation harness** chạy lặp trên tập kiểm thử để chấm điểm (`evals/run_all.py`, `evals/suites/g4_agent_e2e.py`, `evals/suites/g7_workflow.py`, `evals/suites/g8_harness.py`).
 
-Cách harness **tìm, nạp và chạy một skill**:
-1. **Discover (Tier 1):** lúc khởi động, quét thư mục `skills/`, đọc frontmatter (`name`, `description`) và đưa vào khối `<available_skills>` trong system prompt.
-2. **Load (Tier 2):** khi tác vụ khớp mô tả, model gọi `load_skill` (hoặc người dùng gõ `/ten-skill`); harness nạp thân `SKILL.md` và ghi `skill_invoked`.
-3. **Run (Tier 3):** khi cần tài liệu sâu hoặc script phụ trợ, model gọi `read_skill_resource` (khóa trong `references/` và `assets/`) và các tool mà harness cấp; ghi `skill_resource_read`.
+Cách harness tìm, nạp và chạy skill:
+1. **Discover (Tier 1):** quét `skills/`, đưa `name` và `description` vào `<available_skills>`.
+2. **Load (Tier 2):** model gọi `load_skill` (hoặc người dùng gõ `/ten-skill`); harness nạp thân `SKILL.md` và ghi `skill_invoked`.
+3. **Run (Tier 3):** model gọi `read_skill_resource` (khóa trong `references/` và `assets/`) và các tool sẵn có; ghi `skill_resource_read`.
 
-## 3. Kiến trúc 8 thành phần & Tách bạch Model vs Harness (`H01`)
+## 3. Tám thành phần & ranh giới Model vs Harness (`H01`)
 
 ```mermaid
 flowchart LR
@@ -30,25 +30,25 @@ flowchart LR
     TR["Tracer<br/>LiveTracePanel + traces table"] <--> LC
 ```
 
-| Phần việc | Model đề xuất | Harness thực thi & cưỡng chế |
+| Phần việc | Model đề xuất | Harness thực thi |
 | --- | --- | --- |
-| Lập kế hoạch & định tuyến | Trả JSON `OrchestratorPlan` (`intent`, `workers`) | Validate schema bằng Pydantic, kiểm confidence gate |
-| Gọi công cụ | Đề xuất `tool_use` kèm arguments | `schema_validator.py` kiểm kiểu, `PermissionGate` kiểm allowlist & `confirm_token`, `mcp_client.py` chạy tool thật |
-| Quyền & an toàn | Không tự quyết được quyền | Chặn `TOOL_NOT_ALLOWED`, `CONFIRM_REQUIRED`, `UNKNOWN_TOOL`, `SKILL_RESOURCE_ERROR`; `redact_secrets()` che secret |
-| Giới hạn vòng lặp | Dừng theo `stop_reason` (`end_turn`, `tool_use`, `max_tokens`) | `max_turns=6`, `token_budget=60000`, `worker_timeout=45s`, `wall_clock=90s`, phát hiện lặp vô tiến triển |
-| Ghi vết & bộ nhớ | Đề nghị lưu sở thích | Ghi SQLite `traces` (`trace_id`, token, latency, hash prompt) và `session_states` / `user_memories` |
+| Lập kế hoạch & routing | JSON `OrchestratorPlan` (`intent`, `workers`) | Validate Pydantic, kiểm confidence gate |
+| Gọi công cụ | `tool_use` kèm arguments | `schema_validator.py`, `PermissionGate`, `mcp_client.py` |
+| Quyền & bảo mật | Không tự quyết quyền | Chặn `TOOL_NOT_ALLOWED`, `CONFIRM_REQUIRED`, `UNKNOWN_TOOL`, `SKILL_RESOURCE_ERROR`; chạy `redact_secrets()` |
+| Giới hạn vòng lặp | Trả `stop_reason` (`end_turn`, `tool_use`, `max_tokens`) | `max_turns=6`, `token_budget=60000`, `worker_timeout=45s`, `wall_clock=90s`, chặn lặp lỗi |
+| Ghi vết & bộ nhớ | Đề nghị lưu sở thích | Ghi SQLite `traces` (`trace_id`, token, latency, hash prompt), `session_states`, `user_memories` |
 
 ### Cấu hình quyền & giới hạn đã thử (`submissions/g8-harness/h01-h02-harness-logs.json`)
-- **Giới hạn runtime:** `max_turns=6`, `max_history_messages=12`, `token_budget_per_run=60000`, `worker_timeout_seconds=45`, `wall_clock_limit_seconds=90`, `kill_switch_enabled=false`, `use_mcp_stdio=true`.
-- **Kết quả kiểm thử `PermissionGate`:**
-  - `advisor` gọi `search_catalog` → `allow` (`ALLOWED`)
-  - `advisor` gọi `cart_upsert` (vượt allowlist) → `deny` (`TOOL_NOT_ALLOWED`)
-  - `order` gọi `create_order` (ngoài allowlist) → `deny` (`TOOL_NOT_ALLOWED`)
-  - `create_order` (ngay cả khi tạm thêm vào allowlist nhưng `allow_order_creation=false`) → `deny` (`CONFIRM_REQUIRED`)
-  - Gọi `drop_database` → `deny` (`UNKNOWN_TOOL`)
-- **Trace runtime thật:** worker `order` vừa gọi `get_cart` (được chạy, `is_error=false`) vừa gọi `create_order` (`permission_denied`, `TOOL_NOT_ALLOWED` — 2 lớp chặn phòng thủ chiều sâu).
+- Giới hạn: `max_turns=6`, `max_history_messages=12`, `token_budget_per_run=60000`, `worker_timeout_seconds=45`, `wall_clock_limit_seconds=90`, `kill_switch_enabled=false`, `use_mcp_stdio=true`.
+- Ma trận `PermissionGate`:
+  - `advisor` gọi `search_catalog` -> `allow` (`ALLOWED`)
+  - `advisor` gọi `cart_upsert` -> `deny` (`TOOL_NOT_ALLOWED`)
+  - `order` gọi `create_order` (ngoài allowlist) -> `deny` (`TOOL_NOT_ALLOWED`)
+  - `create_order` (dù tạm nằm trong allowlist nhưng `allow_order_creation=false`) -> `deny` (`CONFIRM_REQUIRED`)
+  - `drop_database` -> `deny` (`UNKNOWN_TOOL`)
+- Trace thật: `order` gọi `get_cart` (`is_error=false`) và bị chặn khi gọi `create_order` (`TOOL_NOT_ALLOWED`).
 
-## 4. Ba mức nạp Skill & Cách lần log debug (`H02`)
+## 4. Ba mức nạp skill & lần log debug (`H02`)
 
 ```mermaid
 flowchart LR
@@ -57,38 +57,32 @@ flowchart LR
     T2 --> T3["Tier 3: On-demand resource<br/>read_skill_resource -> skill_resource_read"]
 ```
 
-Khi một skill chạy sai hoặc không kích hoạt, lần theo 3 mốc log trong `submissions/g8-harness/h01-h02-harness-logs.json`:
-1. **Có được tìm thấy không (Tier 1)?** Kiểm `tier_1_discovery.available_skills_xml`. Nếu thiếu tên skill, kiểm tra lại frontmatter `SKILL.md` và quy tắc thư mục.
-2. **Có được chọn & nạp không (Tier 2)?** Tìm sự kiện `skill_invoked` (với `mode: "model"` hoặc `"user"`). Nếu model gọi sai tên skill, log ghi `schema_error` trên `load_skill` (như ca `nonexistent-skill` trong log debug).
-3. **Có đọc đúng tài nguyên & đủ quyền không (Tier 3)?** Tìm `skill_resource_read`. Nếu đường dẫn vượt ra ngoài `references/` hoặc `assets/` (như ca `../secret.txt`), harness chặn bằng `permission_denied` (`SKILL_RESOURCE_ERROR`).
+Khi skill chạy sai, kiểm 3 mốc log trong `submissions/g8-harness/h01-h02-harness-logs.json`:
+1. **Tier 1 (được tìm thấy?):** kiểm `tier_1_discovery.available_skills_xml`. Thiếu tên thì xem lại frontmatter `SKILL.md`.
+2. **Tier 2 (được chọn & nạp?):** tìm `skill_invoked`. Gọi sai tên sẽ ra `schema_error` trên `load_skill` (ca `nonexistent-skill`).
+3. **Tier 3 (đọc tài nguyên & đủ quyền?):** tìm `skill_resource_read`. Đường dẫn ngoài `references/` hoặc `assets/` bị chặn `permission_denied` (`SKILL_RESOURCE_ERROR`, ca `../secret.txt`).
 
 ## 5. Situation to Apply (`DoD #3`)
-- **Khi nào cần harness:** mọi lúc model phải làm nhiều hơn một lượt hỏi-đáp đơn lẻ — cần gọi tool thật, lặp nhiều bước, kiểm quyền, chặn chi phí/vòng lặp vô hạn, lưu trạng thái hoặc ghi trace để audit. Nếu chỉ cần tóm tắt một đoạn văn ngắn một lần thì không cần harness phức tạp.
-- **Khi nào đóng gói thành skill chạy trong harness:** khi có quy trình lặp lại của team (tư vấn size, kiểm tra điều kiện checkout, phân loại bug, sinh test case) muốn tái sử dụng cho nhiều agent. Trước khi đóng gói phải xác nhận harness có cấp đủ tool/quyền mà skill cần (skill không thể vượt quyền policy của harness).
+- **Khi nào cần harness:** mọi tác vụ vượt quá 1 lượt hỏi-đáp (cần gọi tool, lặp nhiều bước, kiểm quyền, chặn chi phí/vòng lặp, lưu trạng thái, ghi trace).
+- **Khi nào đóng gói thành skill:** khi có quy trình lặp lại của team (tư vấn size, kiểm checkout, triage, sinh test case). Cần chắc chắn harness cấp đủ tool và quyền mà skill dựa vào.
 
-## 6. Case Study Walkthrough (`DoD #4`)
+## 6. Case Study (`DoD #4`)
+- **`H01`:** *Claude Code* là harness cho lập trình (file, shell, hỏi quyền); vòng lặp Python quanh Messages API kèm Jira/Splunk là harness cho bug triage. Trong cả hai ca, harness kiểm soát vòng lặp `stop_reason`, thực thi tool, chính sách allow/deny, giới hạn và trace. Trên `fashion-ai-sales`, `OrchestratorRuntime` và `SalesMCPClient` chặn `create_order` cho đến khi người dùng bấm nút xác nhận.
+- **`H02`:** skill *test-case-design* chạy được trong Claude Code nhờ có file và shell tool; đưa sang harness thiếu shell thì script không chạy được. Trên `fashion-ai-sales`, `size-advisor` và `checkout-guard` chỉ đọc `references/`/`assets/` và gọi MCP read tool; harness không cấp shell tool nên không thể chạy lệnh tùy ý.
 
-### `H01` — Agent harness basics
-- **Case chuẩn:** *Claude Code* là harness cho tác vụ lập trình (cấp đọc/ghi file, shell, quyền hỏi người dùng); một vòng lặp Python quanh Messages API tích hợp tool Jira và Splunk là harness cho bug triage. Trong cả hai case, **harness kiểm soát**: vòng lặp theo `stop_reason`, validate & thực thi tool, chính sách allow/deny, giới hạn lượt/thời gian/token và log toàn bộ trace.
-- **Ánh xạ `fashion-ai-sales`:** `OrchestratorRuntime` + `SalesMCPClient` đóng vai trò tương tự. Model `order` chỉ đề xuất `create_order`, còn harness mới là nơi quyết định chặn (`CONFIRM_REQUIRED`) cho đến khi khách bấm nút xác nhận thật trên UI.
+## 7. Harness tự viết vs Framework sẵn (`DoD #5 / AG 18`)
 
-### `H02` — Running skills inside a harness
-- **Case chuẩn:** một skill *test-case-design* chạy tốt trong Claude Code vì harness cấp cả quyền đọc file và chạy shell script; nếu đem cùng skill đó sang một harness không có tool shell thì script kèm theo không thể chạy. Harness quyết định tập tool thực sự khả dụng và mức quyền trần của skill.
-- **Ánh xạ `fashion-ai-sales`:** `size-advisor` và `checkout-guard` chạy được trong `OrchestratorRuntime` vì harness cấp `load_skill`, `read_skill_resource`, `recommend_size` và các MCP read tool. Harness cố tình **không** cấp tool shell, nên skill không thể chạy lệnh hệ thống tùy ý và cũng bị chặn khi đọc path ngoài `references/` hoặc `assets/`.
-
-## 7. So sánh Harness tự viết vs Framework sẵn (`DoD #5 / AG 18`)
-
-| Trục đánh giá | Harness tự viết (`fashion-ai-sales`) | Claude Agent SDK | LangGraph |
+| Trục | Harness tự viết (`fashion-ai-sales`) | Claude Agent SDK | LangGraph |
 | --- | --- | --- | --- |
-| **Persistence** | SQLite `session_states`, `user_memories`, `traces` (đủ cho single-node homelab, dễ inspect) | Session state gọn nhẹ, thiên về agent CLI/SDK | Checkpoint graph mạnh, hỗ trợ resume & time-travel cho workflow phân tán |
-| **Approvals (HITL)** | `PermissionGate` + `confirm_token` UI rõ ràng, kiểm soát chặt thao tác thanh toán | Hook permission/tool approval tích hợp sẵn | Interrupt/resume built-in trên node graph |
-| **Tracing** | SSE `LiveTracePanel` + SQLite JSON kèm `template_hash` và chi phí USD theo model (không tốn infra ngoài) | Hook event & transcript tích hợp | Tích hợp sâu LangSmith / OpenTelemetry |
-| **Sandbox** | Cô lập tool qua stdio MCP (`USE_MCP_STDIO=true`), không cấp shell tool, khóa đọc tài nguyên trong `references/` & `assets/` | Tool execution policy & sandbox cấp OS/container tùy cấu hình | Không tự có OS sandbox; phải tự ghép container/worker sandbox bên ngoài |
-| **Chi phí / Phù hợp** | Nhỏ gọn, ít dependency, chạy tốt trên Python 3.9+, minh bạch từng dòng code | Hợp khi muốn nhanh với Claude tooling & coding workflow | Hợp khi multi-user/distributed graph lớn |
+| **Persistence** | SQLite `session_states`, `user_memories`, `traces` | Session state gọn cho CLI/SDK | Checkpoint graph, time-travel cho hệ phân tán |
+| **Approvals (HITL)** | `PermissionGate` + `confirm_token` trên UI | Hook permission/approval có sẵn | Interrupt/resume trên node |
+| **Tracing** | SSE `LiveTracePanel` + SQLite JSON kèm `template_hash` và chi phí USD | Event hook & transcript tích hợp | Tích hợp sâu LangSmith / OTel |
+| **Sandbox** | Cô lập tool qua stdio MCP, không cấp shell, khóa `references/` & `assets/` | Policy & sandbox OS/container | Không có OS sandbox sẵn, tự ghép bên ngoài |
+| **Phù hợp** | Gọn, Python 3.9+, minh bạch từng dòng | Nhanh với Claude tooling | Phù hợp multi-user distributed graph |
 
-**Lý do chọn:** Dự án ưu tiên hiểu sâu cơ chế harness ở quy mô `fashion-ai-sales` (1 node Docker, SQLite, 4 agent, Python 3.9–3.11) nên vòng lặp tự viết giúp kiểm soát 100% quyền, prompt hash, tracing và không phát sinh phụ thuộc hạ tầng. **Ngưỡng chuyển đổi:** nếu cần phân tán nhiều worker node, resume workflow dài ngày (time-travel checkpoint) hoặc chạy mã do AI sinh trong container sandbox động, sẽ chuyển sang LangGraph hoặc Claude Agent SDK.
+**Lý do chọn:** Dự án chạy 1 node Docker với 4 agent và SQLite, nên tự viết giữ quyền kiểm soát toàn bộ rule, hash prompt và trace mà không thêm hạ tầng. Sẽ chuyển sang LangGraph hoặc Claude Agent SDK khi cần phân tán nhiều worker node, time-travel checkpoint dài ngày, hoặc sandbox chạy mã động.
 
-## 8. Bằng chứng kèm theo
-- Script tái lập: `fashion-ai-sales/evals/suites/g8_harness.py`
-- Log thật (`H01` quyền/giới hạn + `H02` 3 mức nạp & debug lỗi): `submissions/g8-harness/h01-h02-harness-logs.json`
-- Source code harness: `fashion-ai-sales/apps/backend/app/harness/`
+## 8. Bằng chứng
+- Script: `fashion-ai-sales/evals/suites/g8_harness.py`
+- Log thật: [h01-h02-harness-logs.json](h01-h02-harness-logs.json)
+- Code harness: `fashion-ai-sales/apps/backend/app/harness/`
