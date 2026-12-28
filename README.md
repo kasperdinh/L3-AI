@@ -10,11 +10,11 @@ Live demo: [https://l3-ai.dinhnhatbao.com](https://l3-ai.dinhnhatbao.com)
 L3-AI/
 ├── fashion-ai-sales/   # FastAPI backend, React frontend, multi-agent harness, MCP server, RAG, evals
 ├── submissions/        # Design docs, evaluation outputs, and checkpoint submissions
-└── theory/             # Prompt engineering notes
+└── theory/             # Study notes (L2c -> L3a roadmap & deep dives)
 ```
 
 - Architecture details, API endpoints, and demo flows live in [fashion-ai-sales/README.md](fashion-ai-sales/README.md).
-- Study notes start at [theory/00-index.md](theory/00-index.md).
+- Study notes start at [theory/README.md](theory/README.md).
 - `submissions/` sits outside `fashion-ai-sales/docs/` so RAG skips reports when indexing store policies.
 
 ## Local setup
