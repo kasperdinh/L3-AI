@@ -39,14 +39,7 @@ export function TurnstileGate({ mode, onVerified }: TurnstileGateProps) {
     setResetSignal((n) => n + 1);
   };
 
-  const title =
-    mode === 'modal'
-      ? 'Xác nhận lại để tiếp tục'
-      : 'Xác thực nhanh trước khi bắt đầu';
-  const description =
-    mode === 'modal'
-      ? 'Phiên xác thực đã hết hạn. Bạn chỉ cần xác nhận một lần này để tiếp tục cuộc trò chuyện.'
-      : 'Bạn chỉ cần xác nhận một lần khi vào trang. Sau đó có thể trò chuyện liên tục mà không bị gián đoạn.';
+  const title = mode === 'modal' ? 'Xác thực lại' : 'Xác thực truy cập';
 
   return (
     <div
@@ -64,7 +57,6 @@ export function TurnstileGate({ mode, onVerified }: TurnstileGateProps) {
         <h1 id="turnstile-gate-title" className="turnstile-gate-title">
           {title}
         </h1>
-        <p className="turnstile-gate-desc">{description}</p>
 
         <div className="turnstile-gate-box">
           {isTurnstileSiteKeySet ? (
@@ -76,7 +68,7 @@ export function TurnstileGate({ mode, onVerified }: TurnstileGateProps) {
             />
           ) : (
             <p className="turnstile-gate-error">
-              Chưa cấu hình khóa Cloudflare Turnstile ở frontend (`VITE_TURNSTILE_SITE_KEY`).
+              Chưa cấu hình <code>VITE_TURNSTILE_SITE_KEY</code>.
             </p>
           )}
         </div>
@@ -88,7 +80,7 @@ export function TurnstileGate({ mode, onVerified }: TurnstileGateProps) {
               <span />
               <span />
             </span>
-            <span>Đang xác thực phiên truy cập...</span>
+            <span>Đang xác thực...</span>
           </div>
         )}
 
@@ -101,9 +93,7 @@ export function TurnstileGate({ mode, onVerified }: TurnstileGateProps) {
           </div>
         )}
 
-        <p className="turnstile-gate-footnote">
-          Bảo vệ bởi Cloudflare Turnstile · Xác thực có hiệu lực trong 1 giờ
-        </p>
+        <p className="turnstile-gate-footnote">Cloudflare Turnstile</p>
       </div>
     </div>
   );

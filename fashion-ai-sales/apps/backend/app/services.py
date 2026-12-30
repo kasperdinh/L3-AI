@@ -340,7 +340,7 @@ class SalesService:
 
             if products:
                 size_note = ""
-                if meas["height_cm"] or meas["weight_cm"] or meas["chest_cm"] or meas["waist_cm"]:
+                if meas["height_cm"] or meas["weight_kg"] or meas["chest_cm"] or meas["waist_cm"]:
                     rec = self.repo.recommend_size(
                         product_id=products[0].product_id,
                         height_cm=meas["height_cm"],

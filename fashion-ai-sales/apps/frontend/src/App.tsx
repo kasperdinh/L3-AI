@@ -1,4 +1,14 @@
-import { FormEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  FormEvent,
+  KeyboardEvent,
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   fetchTrace,
   fetchTurnstileStatus,
@@ -8,10 +18,16 @@ import {
   sendChatStream,
   sendFeedback,
 } from './api';
-import { LiveTracePanel } from './components/LiveTracePanel';
 import { ProductCardView } from './components/ProductCardView';
-import { TurnstileGate } from './components/TurnstileGate';
 import { isTurnstileSiteKeySet } from './components/TurnstileWidget';
+
+// Module-scope lazy components keep the initial bundle lean
+const LiveTracePanel = lazy(() =>
+  import('./components/LiveTracePanel').then((mod) => ({ default: mod.LiveTracePanel })),
+);
+const TurnstileGate = lazy(() =>
+  import('./components/TurnstileGate').then((mod) => ({ default: mod.TurnstileGate })),
+);
 import type {
   ActionType,
   CartSummary,
@@ -358,7 +374,11 @@ export default function App() {
   }
 
   if (authState === 'required') {
-    return <TurnstileGate mode="entry" onVerified={handleTurnstileVerified} />;
+    return (
+      <Suspense fallback={null}>
+        <TurnstileGate mode="entry" onVerified={handleTurnstileVerified} />
+      </Suspense>
+    );
   }
 
   return (
@@ -762,16 +782,20 @@ export default function App() {
       </aside>
 
       {showDevTrace && (
-        <LiveTracePanel
-          isRunning={loading}
-          elapsedMs={elapsedMs}
-          liveEvents={liveEvents}
-          activeTrace={activeTrace}
-        />
+        <Suspense fallback={<aside className="trace-panel" aria-label="Đang tải trace..." />}>
+          <LiveTracePanel
+            isRunning={loading}
+            elapsedMs={elapsedMs}
+            liveEvents={liveEvents}
+            activeTrace={activeTrace}
+          />
+        </Suspense>
       )}
 
       {authState === 'reverify' && (
-        <TurnstileGate mode="modal" onVerified={handleTurnstileVerified} />
+        <Suspense fallback={null}>
+          <TurnstileGate mode="modal" onVerified={handleTurnstileVerified} />
+        </Suspense>
       )}
     </div>
   );

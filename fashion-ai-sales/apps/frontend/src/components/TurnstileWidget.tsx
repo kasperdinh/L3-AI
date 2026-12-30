@@ -10,7 +10,7 @@ declare global {
   }
 }
 
-const SITE_KEY = ((import.meta as ImportMeta & { env?: Record<string, string> }).env?.VITE_TURNSTILE_SITE_KEY || '').trim();
+const SITE_KEY = (import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '').trim();
 
 interface Props {
   onToken: (token: string | null) => void;

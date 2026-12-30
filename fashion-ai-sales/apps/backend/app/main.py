@@ -1,18 +1,21 @@
 from __future__ import annotations
 
 import json
-import os
+import logging
 import queue
 import threading
+import uuid
+from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, Iterator, Optional
+from typing import Annotated, Any, AsyncIterator, Callable, Iterator, Optional
 
-from fastapi import FastAPI, HTTPException, Query, Request, Response
+import httpx
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from app.config import load_settings
+from app.config import AppSettings, load_settings
 from app.db.repository import DomainError, SalesRepository
 from app.harness.orchestrator import OrchestratorRuntime
 from app.harness.runtime import AgentHarness
@@ -21,23 +24,24 @@ from app.rag.retriever import RAGRetriever
 from app.services import SalesService
 from app.turnstile import (
     TURNSTILE_SESSION_COOKIE,
-    create_turnstile_session_token,
+    TurnstileService,
+    TurnstileVerificationError,
     extract_remote_ip,
-    get_session_cookie,
-    get_session_ttl_seconds,
-    is_cookie_secure,
-    is_turnstile_enabled,
-    require_turnstile_access,
-    verify_turnstile_session_token,
-    verify_turnstile_token,
+    get_session_token_from_request,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class TurnstileVerifyRequest(BaseModel):
+    """Request payload for one-time Turnstile verification."""
+
     token: Optional[str] = Field(default=None, max_length=4096)
 
 
 class SizeRecommendRequest(BaseModel):
+    """Request payload for rule-based size recommendation."""
+
     product_id: Optional[str] = None
     category: Optional[str] = None
     gender: str = "male"
@@ -50,14 +54,49 @@ class SizeRecommendRequest(BaseModel):
     prefer_loose: bool = False
 
 
+def get_turnstile_service(request: Request) -> TurnstileService:
+    """Resolve the application-scoped ``TurnstileService`` instance."""
+    return request.app.state.turnstile_service
+
+
+TurnstileServiceDep = Annotated[TurnstileService, Depends(get_turnstile_service)]
+
+
+def _register_exception_handlers(app: FastAPI) -> None:
+    @app.exception_handler(DomainError)
+    async def handle_domain_error(_request: Request, exc: DomainError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": {"code": exc.code, "message": exc.message}},
+        )
+
+
+def _register_request_id_middleware(app: FastAPI) -> None:
+    @app.middleware("http")
+    async def add_request_id(request: Request, call_next: Callable[[Request], Any]) -> Response:
+        request_id = request.headers.get("x-request-id") or uuid.uuid4().hex[:12]
+        request.state.request_id = request_id
+        response: Response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
+        return response
+
+
+def _build_turnstile_http_client(settings: AppSettings) -> httpx.Client:
+    return httpx.Client(
+        timeout=httpx.Timeout(settings.turnstile.verify_timeout_seconds, connect=3.0),
+    )
+
+
 def create_app(
     db_path: Optional[Path] = None,
     harness: Optional[AgentHarness] = None,
     orchestrator: Optional[OrchestratorRuntime] = None,
     use_agent_harness: bool = True,
     use_orchestrator: bool = True,
+    settings_override: Optional[AppSettings] = None,
 ) -> FastAPI:
-    settings = load_settings(db_path_override=db_path)
+    """Build and configure the FastAPI application instance."""
+    settings = settings_override if settings_override is not None else load_settings(db_path_override=db_path)
     repo = SalesRepository(settings.db_path)
     service = SalesService(repo)
     rag = RAGRetriever()
@@ -68,26 +107,34 @@ def create_app(
         else (OrchestratorRuntime(settings, repo, rag_retriever=rag) if (use_agent_harness and use_orchestrator) else None)
     )
 
-    app = FastAPI(title="Mini AI Sales & Advisory API", version="0.3.0")
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        http_client = _build_turnstile_http_client(settings)
+        app.state.turnstile_service = TurnstileService(settings.turnstile, http_client=http_client)
+        try:
+            yield
+        finally:
+            http_client.close()
+
+    app = FastAPI(title="Mini AI Sales & Advisory API", version="0.3.0", lifespan=lifespan)
     app.state.settings = settings
     app.state.repo = repo
     app.state.service = service
     app.state.rag = rag
     app.state.harness = active_harness
     app.state.orchestrator = active_orchestrator
+    # Default service for contexts that do not enter lifespan (e.g., direct TestClient calls)
+    app.state.turnstile_service = TurnstileService(settings.turnstile)
 
-    raw_cors = os.getenv(
-        "CORS_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173",
-    )
-    cors_origins = [o.strip() for o in raw_cors.split(",") if o.strip()]
+    _register_exception_handlers(app)
+    _register_request_id_middleware(app)
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=cors_origins,
+        allow_origins=list(settings.cors_origins),
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Content-Type", "X-Request-ID", "X-Turnstile-Session"],
     )
 
     @app.get("/api/health")
@@ -121,15 +168,15 @@ def create_app(
     def get_product(product_id: str) -> dict[str, Any]:
         product = repo.get_product_description(product_id)
         if not product:
-            raise HTTPException(status_code=404, detail={"code": "PRODUCT_NOT_FOUND", "message": f"Không tìm thấy '{product_id}'."})
+            raise HTTPException(
+                status_code=404,
+                detail={"code": "PRODUCT_NOT_FOUND", "message": f"Không tìm thấy '{product_id}'."},
+            )
         return product
 
     @app.post("/api/size-recommend")
     def recommend_size(req: SizeRecommendRequest) -> dict[str, Any]:
-        try:
-            return repo.recommend_size(**req.model_dump())
-        except DomainError as exc:
-            raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message})
+        return repo.recommend_size(**req.model_dump())
 
     @app.get("/api/cart/{session_id}")
     def get_cart(session_id: str) -> dict[str, Any]:
@@ -140,14 +187,20 @@ def create_app(
     def get_order(order_id: str) -> dict[str, Any]:
         order = repo.get_order(order_id)
         if not order:
-            raise HTTPException(status_code=404, detail={"code": "ORDER_NOT_FOUND", "message": f"Không tìm thấy đơn '{order_id}'."})
+            raise HTTPException(
+                status_code=404,
+                detail={"code": "ORDER_NOT_FOUND", "message": f"Không tìm thấy đơn '{order_id}'."},
+            )
         return order.model_dump()
 
     @app.get("/api/traces/{trace_id}")
     def get_trace(trace_id: str) -> dict[str, Any]:
         trace = repo.get_trace(trace_id)
         if not trace:
-            raise HTTPException(status_code=404, detail={"code": "TRACE_NOT_FOUND", "message": f"Không tìm thấy trace '{trace_id}'."})
+            raise HTTPException(
+                status_code=404,
+                detail={"code": "TRACE_NOT_FOUND", "message": f"Không tìm thấy trace '{trace_id}'."},
+            )
         return trace
 
     @app.get("/api/rag/search")
@@ -159,45 +212,45 @@ def create_app(
         return rag.search(query=q, top_k=top_k, doc_type=doc_type)
 
     @app.get("/api/auth/turnstile-status")
-    def turnstile_status(request: Request) -> dict[str, Any]:
-        enabled = is_turnstile_enabled()
-        verified = (not enabled) or verify_turnstile_session_token(get_session_cookie(request))
+    def turnstile_status(request: Request, turnstile: TurnstileServiceDep) -> dict[str, Any]:
+        verified = (not turnstile.enabled) or turnstile.verify_session_token(
+            get_session_token_from_request(request)
+        )
         return {
-            "enabled": enabled,
+            "enabled": turnstile.enabled,
             "verified": verified,
-            "ttl_seconds": get_session_ttl_seconds(),
+            "ttl_seconds": turnstile.session_ttl_seconds,
         }
 
     @app.post("/api/auth/verify-turnstile")
-    def verify_turnstile(req: TurnstileVerifyRequest, request: Request, response: Response) -> dict[str, Any]:
-        if not is_turnstile_enabled():
-            return {"verified": True, "expires_in": get_session_ttl_seconds()}
+    def verify_turnstile(
+        req: TurnstileVerifyRequest,
+        request: Request,
+        response: Response,
+        turnstile: TurnstileServiceDep,
+    ) -> dict[str, Any]:
+        if not turnstile.enabled:
+            return {"verified": True, "expires_in": turnstile.session_ttl_seconds}
 
         remote_ip = extract_remote_ip(request)
-        if not verify_turnstile_token(req.token, remote_ip=remote_ip):
-            raise HTTPException(
-                status_code=403,
-                detail={
-                    "code": "TURNSTILE_FAILED",
-                    "message": "Xác thực bảo mật thất bại. Vui lòng thử lại.",
-                },
-            )
+        if not turnstile.verify_challenge_token(req.token, remote_ip=remote_ip):
+            raise TurnstileVerificationError()
 
-        session_token, ttl = create_turnstile_session_token()
+        session_token, ttl = turnstile.create_session_token()
         response.set_cookie(
             key=TURNSTILE_SESSION_COOKIE,
             value=session_token,
             max_age=ttl,
             httponly=True,
             samesite="lax",
-            secure=is_cookie_secure(request),
+            secure=turnstile.should_use_secure_cookie(request),
             path="/",
         )
         return {"verified": True, "expires_in": ttl}
 
     @app.post("/api/chat", response_model=ChatResponse)
-    def chat(req: ChatRequest, request: Request) -> ChatResponse:
-        require_turnstile_access(request, fallback_token=req.turnstile_token)
+    def chat(req: ChatRequest, request: Request, turnstile: TurnstileServiceDep) -> ChatResponse:
+        turnstile.require_access(request, fallback_token=req.turnstile_token)
         if active_orchestrator is not None:
             return active_orchestrator.handle_chat(req)
         if active_harness is not None:
@@ -205,13 +258,17 @@ def create_app(
         return service.handle_chat_foundation(req)
 
     @app.post("/api/chat/stream")
-    def chat_stream(req: ChatRequest, request: Request) -> StreamingResponse:
-        """Streams real-time agent execution steps via Server-Sent Events (SSE)."""
-        require_turnstile_access(request, fallback_token=req.turnstile_token)
-        q: "queue.Queue[Optional[tuple[str, dict[str, Any]]]]" = queue.Queue()
+    def chat_stream(
+        req: ChatRequest,
+        request: Request,
+        turnstile: TurnstileServiceDep,
+    ) -> StreamingResponse:
+        """Stream real-time agent execution steps via Server-Sent Events (SSE)."""
+        turnstile.require_access(request, fallback_token=req.turnstile_token)
+        event_queue: "queue.Queue[Optional[tuple[str, dict[str, Any]]]]" = queue.Queue()
 
         def on_event(ev: dict[str, Any]) -> None:
-            q.put(("step", ev))
+            event_queue.put(("step", ev))
 
         def worker() -> None:
             try:
@@ -221,18 +278,19 @@ def create_app(
                     resp = active_harness.run_single_agent(req, agent_name="advisor")
                 else:
                     resp = service.handle_chat_foundation(req)
-                q.put(("final", resp.model_dump()))
+                event_queue.put(("final", resp.model_dump()))
             except Exception as exc:
-                q.put(("error", {"code": "STREAM_ERROR", "message": str(exc)}))
+                logger.exception("Chat stream worker failed")
+                event_queue.put(("error", {"code": "STREAM_ERROR", "message": str(exc)}))
             finally:
-                q.put(None)
+                event_queue.put(None)
 
         thread = threading.Thread(target=worker, daemon=True)
         thread.start()
 
         def event_gen() -> Iterator[str]:
             while True:
-                item = q.get()
+                item = event_queue.get()
                 if item is None:
                     break
                 ev_type, data = item
@@ -277,24 +335,21 @@ def create_app(
 
     @app.post("/api/feedback")
     def submit_feedback(req: FeedbackRequest) -> dict[str, Any]:
-        try:
-            saved = repo.save_feedback(
-                trace_id=req.trace_id,
-                session_id=req.session_id,
-                rating=req.rating,
-                comment=req.comment,
-            )
-            return {"status": "ok", "feedback": saved}
-        except DomainError as exc:
-            raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message})
+        saved = repo.save_feedback(
+            trace_id=req.trace_id,
+            session_id=req.session_id,
+            rating=req.rating,
+            comment=req.comment,
+        )
+        return {"status": "ok", "feedback": saved}
 
     @app.get("/api/ops/metrics")
     def ops_metrics(days: int = Query(default=30, ge=1, le=365)) -> dict[str, Any]:
         return repo.get_ops_metrics(pricing=settings.pricing_map(), window_days=days)
 
     @app.post("/api/actions", response_model=ChatResponse)
-    def actions(req: ActionRequest, request: Request) -> ChatResponse:
-        require_turnstile_access(request)
+    def actions(req: ActionRequest, request: Request, turnstile: TurnstileServiceDep) -> ChatResponse:
+        turnstile.require_access(request)
         return service.handle_action(req)
 
     return app
