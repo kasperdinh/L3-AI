@@ -14,12 +14,26 @@ const SITE_KEY = ((import.meta as ImportMeta & { env?: Record<string, string> })
 
 interface Props {
   onToken: (token: string | null) => void;
-  resetSignal: number;
+  resetSignal?: number;
+  appearance?: 'always' | 'execute' | 'interaction-only';
+  size?: 'normal' | 'compact' | 'flexible';
+  theme?: 'auto' | 'light' | 'dark';
 }
 
-export const TurnstileWidget: React.FC<Props> = ({ onToken, resetSignal }) => {
+export const TurnstileWidget: React.FC<Props> = ({
+  onToken,
+  resetSignal = 0,
+  appearance = 'always',
+  size = 'flexible',
+  theme = 'light',
+}) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
+  const onTokenRef = useRef(onToken);
+
+  useEffect(() => {
+    onTokenRef.current = onToken;
+  }, [onToken]);
 
   useEffect(() => {
     if (!SITE_KEY) return;
@@ -29,11 +43,12 @@ export const TurnstileWidget: React.FC<Props> = ({ onToken, resetSignal }) => {
       if (!containerRef.current || !window.turnstile || widgetIdRef.current) return;
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: SITE_KEY,
-        theme: 'auto',
-        size: 'flexible',
-        callback: (token: string) => onToken(token),
-        'expired-callback': () => onToken(null),
-        'error-callback': () => onToken(null),
+        theme,
+        size,
+        appearance,
+        callback: (token: string) => onTokenRef.current(token),
+        'expired-callback': () => onTokenRef.current(null),
+        'error-callback': () => onTokenRef.current(null),
       });
     };
 
@@ -58,21 +73,21 @@ export const TurnstileWidget: React.FC<Props> = ({ onToken, resetSignal }) => {
         widgetIdRef.current = null;
       }
     };
-  }, [onToken]);
+  }, [appearance, size, theme]);
 
   useEffect(() => {
     if (resetSignal > 0 && widgetIdRef.current && window.turnstile) {
-      onToken(null);
+      onTokenRef.current(null);
       try {
         window.turnstile.reset(widgetIdRef.current);
       } catch {
         // ignore
       }
     }
-  }, [resetSignal, onToken]);
+  }, [resetSignal]);
 
   if (!SITE_KEY) return null;
-  return <div ref={containerRef} style={{ marginTop: 6 }} />;
+  return <div ref={containerRef} className="turnstile-widget-slot" />;
 };
 
 export const isTurnstileSiteKeySet = Boolean(SITE_KEY);

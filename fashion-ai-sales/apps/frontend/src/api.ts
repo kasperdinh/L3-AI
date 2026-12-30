@@ -1,15 +1,76 @@
 import type { ActionType, ChatResponse, TraceDetail, TraceStepEvent } from './types';
 
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+
+  constructor(status: number, message: string, code?: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export function isTurnstileAuthError(err: unknown): boolean {
+  return (
+    err instanceof ApiError &&
+    (err.code === 'TURNSTILE_SESSION_INVALID' || err.code === 'TURNSTILE_FAILED')
+  );
+}
+
+async function parseApiError(res: Response): Promise<ApiError> {
+  const body = await res.text();
+  try {
+    const parsed = JSON.parse(body) as { detail?: { code?: string; message?: string } | string };
+    if (parsed.detail && typeof parsed.detail === 'object') {
+      return new ApiError(
+        res.status,
+        parsed.detail.message ?? `HTTP ${res.status}`,
+        parsed.detail.code,
+      );
+    }
+    if (typeof parsed.detail === 'string') {
+      return new ApiError(res.status, parsed.detail);
+    }
+  } catch {
+    // Fall back to raw response text
+  }
+  return new ApiError(res.status, body || `HTTP ${res.status}`);
+}
+
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     ...init,
   });
   if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`HTTP ${res.status}: ${body}`);
+    throw await parseApiError(res);
   }
   return res.json() as Promise<T>;
+}
+
+export interface TurnstileStatusResponse {
+  enabled: boolean;
+  verified: boolean;
+  ttl_seconds: number;
+}
+
+export interface TurnstileVerifyResponse {
+  verified: boolean;
+  expires_in: number;
+}
+
+export function fetchTurnstileStatus(): Promise<TurnstileStatusResponse> {
+  return requestJson<TurnstileStatusResponse>('/api/auth/turnstile-status');
+}
+
+export function verifyTurnstile(token: string): Promise<TurnstileVerifyResponse> {
+  return requestJson<TurnstileVerifyResponse>('/api/auth/verify-turnstile', {
+    method: 'POST',
+    body: JSON.stringify({ token }),
+  });
 }
 
 export function sendChat(sessionId: string, message: string, turnstileToken?: string | null): Promise<ChatResponse> {
@@ -27,13 +88,13 @@ export async function sendChatStream(
 ): Promise<ChatResponse> {
   const res = await fetch('/api/chat/stream', {
     method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ session_id: sessionId, message, turnstile_token: turnstileToken || undefined }),
   });
 
   if (!res.ok || !res.body) {
-    const body = await res.text();
-    throw new Error(`HTTP ${res.status}: ${body}`);
+    throw await parseApiError(res);
   }
 
   const reader = res.body.getReader();

@@ -7,10 +7,10 @@ import threading
 from pathlib import Path
 from typing import Any, Iterator, Optional
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.config import load_settings
 from app.db.repository import DomainError, SalesRepository
@@ -19,7 +19,22 @@ from app.harness.runtime import AgentHarness
 from app.models import ActionRequest, ChatRequest, ChatResponse, FeedbackRequest
 from app.rag.retriever import RAGRetriever
 from app.services import SalesService
-from app.turnstile import verify_turnstile_token
+from app.turnstile import (
+    TURNSTILE_SESSION_COOKIE,
+    create_turnstile_session_token,
+    extract_remote_ip,
+    get_session_cookie,
+    get_session_ttl_seconds,
+    is_cookie_secure,
+    is_turnstile_enabled,
+    require_turnstile_access,
+    verify_turnstile_session_token,
+    verify_turnstile_token,
+)
+
+
+class TurnstileVerifyRequest(BaseModel):
+    token: Optional[str] = Field(default=None, max_length=4096)
 
 
 class SizeRecommendRequest(BaseModel):
@@ -143,11 +158,46 @@ def create_app(
     ) -> dict[str, Any]:
         return rag.search(query=q, top_k=top_k, doc_type=doc_type)
 
+    @app.get("/api/auth/turnstile-status")
+    def turnstile_status(request: Request) -> dict[str, Any]:
+        enabled = is_turnstile_enabled()
+        verified = (not enabled) or verify_turnstile_session_token(get_session_cookie(request))
+        return {
+            "enabled": enabled,
+            "verified": verified,
+            "ttl_seconds": get_session_ttl_seconds(),
+        }
+
+    @app.post("/api/auth/verify-turnstile")
+    def verify_turnstile(req: TurnstileVerifyRequest, request: Request, response: Response) -> dict[str, Any]:
+        if not is_turnstile_enabled():
+            return {"verified": True, "expires_in": get_session_ttl_seconds()}
+
+        remote_ip = extract_remote_ip(request)
+        if not verify_turnstile_token(req.token, remote_ip=remote_ip):
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "code": "TURNSTILE_FAILED",
+                    "message": "Xác thực bảo mật thất bại. Vui lòng thử lại.",
+                },
+            )
+
+        session_token, ttl = create_turnstile_session_token()
+        response.set_cookie(
+            key=TURNSTILE_SESSION_COOKIE,
+            value=session_token,
+            max_age=ttl,
+            httponly=True,
+            samesite="lax",
+            secure=is_cookie_secure(request),
+            path="/",
+        )
+        return {"verified": True, "expires_in": ttl}
+
     @app.post("/api/chat", response_model=ChatResponse)
     def chat(req: ChatRequest, request: Request) -> ChatResponse:
-        remote_ip = request.headers.get("cf-connecting-ip") or (request.client.host if request.client else None)
-        if not verify_turnstile_token(req.turnstile_token, remote_ip=remote_ip):
-            raise HTTPException(status_code=403, detail={"code": "TURNSTILE_FAILED", "message": "Turnstile verification failed. Please retry."})
+        require_turnstile_access(request, fallback_token=req.turnstile_token)
         if active_orchestrator is not None:
             return active_orchestrator.handle_chat(req)
         if active_harness is not None:
@@ -157,9 +207,7 @@ def create_app(
     @app.post("/api/chat/stream")
     def chat_stream(req: ChatRequest, request: Request) -> StreamingResponse:
         """Streams real-time agent execution steps via Server-Sent Events (SSE)."""
-        remote_ip = request.headers.get("cf-connecting-ip") or (request.client.host if request.client else None)
-        if not verify_turnstile_token(req.turnstile_token, remote_ip=remote_ip):
-            raise HTTPException(status_code=403, detail={"code": "TURNSTILE_FAILED", "message": "Turnstile verification failed. Please retry."})
+        require_turnstile_access(request, fallback_token=req.turnstile_token)
         q: "queue.Queue[Optional[tuple[str, dict[str, Any]]]]" = queue.Queue()
 
         def on_event(ev: dict[str, Any]) -> None:
@@ -245,7 +293,8 @@ def create_app(
         return repo.get_ops_metrics(pricing=settings.pricing_map(), window_days=days)
 
     @app.post("/api/actions", response_model=ChatResponse)
-    def actions(req: ActionRequest) -> ChatResponse:
+    def actions(req: ActionRequest, request: Request) -> ChatResponse:
+        require_turnstile_access(request)
         return service.handle_action(req)
 
     return app

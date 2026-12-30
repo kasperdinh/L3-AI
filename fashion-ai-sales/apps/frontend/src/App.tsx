@@ -1,8 +1,17 @@
 import { FormEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { fetchTrace, formatVnd, sendAction, sendChatStream, sendFeedback } from './api';
+import {
+  fetchTrace,
+  fetchTurnstileStatus,
+  formatVnd,
+  isTurnstileAuthError,
+  sendAction,
+  sendChatStream,
+  sendFeedback,
+} from './api';
 import { LiveTracePanel } from './components/LiveTracePanel';
 import { ProductCardView } from './components/ProductCardView';
-import { TurnstileWidget, isTurnstileSiteKeySet } from './components/TurnstileWidget';
+import { TurnstileGate } from './components/TurnstileGate';
+import { isTurnstileSiteKeySet } from './components/TurnstileWidget';
 import type {
   ActionType,
   CartSummary,
@@ -121,9 +130,33 @@ export default function App() {
 
   const [liveEvents, setLiveEvents] = useState<TraceStepEvent[]>([]);
   const [activeTrace, setActiveTrace] = useState<TraceDetail | null>(null);
-  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const [turnstileReset, setTurnstileReset] = useState(0);
-  const handleTurnstileToken = useCallback((t: string | null) => setTurnstileToken(t), []);
+  const [authState, setAuthState] = useState<'checking' | 'required' | 'verified' | 'reverify'>(
+    isTurnstileSiteKeySet ? 'checking' : 'verified',
+  );
+  const handleTurnstileVerified = useCallback(() => setAuthState('verified'), []);
+
+  useEffect(() => {
+    let active = true;
+    const checkStatus = async () => {
+      try {
+        const status = await fetchTurnstileStatus();
+        if (!active) return;
+        if (!status.enabled || status.verified) {
+          setAuthState('verified');
+        } else {
+          setAuthState('required');
+        }
+      } catch {
+        if (!active) return;
+        // Avoid locking out local dev when backend is temporarily unreachable and Turnstile key is empty
+        setAuthState(isTurnstileSiteKeySet ? 'required' : 'verified');
+      }
+    };
+    void checkStatus();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const [feedbackByTrace, setFeedbackByTrace] = useState<
     Record<string, { rating: 'up' | 'down'; submitted: boolean }>
@@ -231,11 +264,12 @@ export default function App() {
         (ev) => {
           setLiveEvents((prev) => [...prev, ev]);
         },
-        turnstileToken,
       );
-      if (isTurnstileSiteKeySet) setTurnstileReset((n) => n + 1);
       await appendAssistantResponse(resp);
     } catch (err) {
+      if (isTurnstileAuthError(err)) {
+        setAuthState('reverify');
+      }
       const msg = err instanceof Error ? err.message : String(err);
       setLiveEvents((prev) => [
         ...prev,
@@ -272,6 +306,9 @@ export default function App() {
       const resp = await sendAction(sessionId, type, enrichedPayload);
       await appendAssistantResponse(resp);
     } catch (err) {
+      if (isTurnstileAuthError(err)) {
+        setAuthState('reverify');
+      }
       setMessages((prev) => [
         ...prev,
         {
@@ -298,6 +335,31 @@ export default function App() {
   };
 
   const isEmpty = messages.length === 0;
+
+  if (authState === 'checking') {
+    return (
+      <div className="turnstile-gate-page" role="status" aria-live="polite">
+        <div className="turnstile-gate-card turnstile-gate-card-compact">
+          <div className="turnstile-gate-brand">
+            <div className="brand-mark" aria-hidden="true">A</div>
+            <span className="turnstile-gate-brand-name">Mini AI Sales &amp; Advisory</span>
+          </div>
+          <div className="turnstile-gate-status">
+            <span className="typing-dots" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+            <span>Đang kiểm tra phiên truy cập...</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (authState === 'required') {
+    return <TurnstileGate mode="entry" onVerified={handleTurnstileVerified} />;
+  }
 
   return (
     <div className={`layout ${showDevTrace ? 'layout-with-trace' : 'layout-no-trace'}`}>
@@ -512,7 +574,6 @@ export default function App() {
               </button>
             </div>
           </form>
-          <TurnstileWidget onToken={handleTurnstileToken} resetSignal={turnstileReset} />
         </div>
       </section>
 
@@ -707,6 +768,10 @@ export default function App() {
           liveEvents={liveEvents}
           activeTrace={activeTrace}
         />
+      )}
+
+      {authState === 'reverify' && (
+        <TurnstileGate mode="modal" onVerified={handleTurnstileVerified} />
       )}
     </div>
   );
